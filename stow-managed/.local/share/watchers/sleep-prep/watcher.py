@@ -16,7 +16,7 @@ Modes:
   --race         loop every race.interval_sec for race.duration_min
   --dry-run      one check, print result, no notify, no state; exit 0 ok / 2 CheckError
   --test-notify  send one test push
-  --review [N]   forecast vs measured for the last N recorded nights (default 7)
+  --review [N]   forecast vs measured, plus your ratings and notes, for the last N recorded nights (default 7)
 """
 
 import argparse
@@ -24,6 +24,7 @@ import fcntl
 import json
 import math
 import os
+import re
 import statistics
 import subprocess
 import sys
@@ -44,6 +45,7 @@ CONFIG_PATH = HERE / "config.json"
 CONFIG_LOCAL_PATH = HERE / "config.local.json"
 STATE_PATH = HERE / "state.json"
 HISTORY_PATH = HERE / "history.jsonl"
+RATINGS_PATH = HERE / "ratings.jsonl"
 LOCK_PATH = HERE / ".lock"
 ENV_FILE = Path.home() / ".config" / "agent-scripts" / "env"
 
@@ -264,12 +266,9 @@ def assess(cols, at, params):
     soaked = soak(cols["temperature_2m"], params["soak_tau_hours"])
     dew_mean = statistics.fmean(cols["dew_point_2m"][at(NIGHT_FROM) : at(NIGHT_TO) + 1])
     wind_mean = statistics.fmean(cols["wind_speed_10m"][at(NIGHT_FROM) : at(NIGHT_TO) + 1])
-    return {
-        "load": soaked[at(LOAD_HOUR)]
-        + humidity_bump(dew_mean, params["humidity_bump"])
-        + calm_bump(wind_mean, params["calm_bump"]),
-        "dew_mean": dew_mean,
-    }
+    heat = soaked[at(LOAD_HOUR)] + calm_bump(wind_mean, params["calm_bump"])
+    humidity = humidity_bump(dew_mean, params["humidity_bump"])
+    return {"load": heat + humidity, "heat": heat, "humidity": humidity, "dew_mean": dew_mean}
 
 
 def median_series(by_model, var):
@@ -452,6 +451,11 @@ def check(params):
     per_model = [assess(cols, at, params) for cols in by_model.values()]
     edges = params["tier_edges"]
     load = statistics.median(a["load"] for a in per_model)
+    # The parts of the model(s) giving the median, so heat + humidity adds up to the shown load.
+    ranked = sorted(per_model, key=lambda a: a["load"])
+    middle = ranked[(len(ranked) - 1) // 2 : len(ranked) // 2 + 1]
+    heat = statistics.fmean(a["heat"] for a in middle)
+    humidity = statistics.fmean(a["humidity"] for a in middle)
     tier = tier_of(load, edges)
     tiers = [tier_of(a["load"], edges) for a in per_model]
 
@@ -482,6 +486,7 @@ def check(params):
     if tier == 0:
         temps = ", ".join(f"{mid:.0f}° at {hour_label(h)}" for h, mid, _ in samples)
         parts.append(f"Outside ({source}): {temps}. Dew point {dew}, wind {wind}.")
+        parts.append(f"Load {load:.1f} (heat {heat:.1f} + humidity {humidity:.1f}), tier 0 of {len(edges)}.")
     else:
         if tier >= 3 and (wanted := ac_bursts(soaked, median_series(by_model, "dew_point_2m"), at, params, tier)):
             bursts = fit_timer(wanted, params["ac_bursts"])
@@ -508,8 +513,11 @@ def check(params):
         parts += [
             f"**Outside** ({source}, range in brackets)\n\n{outside}",
             "**Air** (same forecast)\n\n" + "\n".join(f"- {item}" for item in air if item),
-            f"**Load {load:.0f}** vs {anchor['load']:.0f} on your hot night ({anchor['label']}). "
-            f"Tier {tier} of {len(edges)}, {agree}.",
+            (
+                f"**Load {load:.1f}** (heat {heat:.1f} + humidity {humidity:.1f}) "
+                f"vs {anchor['load']:.0f} on your hot night ({anchor['label']}). "
+                f"Tier {tier} of {len(edges)}, {agree}."
+            ),
         ]
     if len(by_model) < len(params["models"]):
         parts.append(f"Only {len(by_model)} of {len(params['models'])} models answered.")
@@ -526,9 +534,11 @@ def check(params):
         "night": as_of.isoformat(),
         "tier": tier,
         "load": round(load, 2),
+        "heat": round(heat, 2),
+        "humidity": round(humidity, 2),
         "hours": [(midnight + timedelta(hours=h)).isoformat(timespec="minutes") for h in hours],
         "models": {
-            model: {var: [cols[var][at(h)] for h in hours] for var in HOURLY_VARS} | {"load": round(a["load"], 2)}
+            model: {var: [cols[var][at(h)] for h in hours] for var in HOURLY_VARS} | {"load": round(a["load"], 2), "heat": round(a["heat"], 2), "humidity": round(a["humidity"], 2)}
             for (model, cols), a in zip(by_model.items(), per_model, strict=True)
         },
         "house_estimate": [round(soaked[at(h)], 2) for h in hours],
@@ -559,9 +569,15 @@ def review(nights):
         for r in records
         if r.get("last_night")
     }
+    rated, notes = {}, {}
+    for entry in read_ratings():  # in arrival order, so the latest rating per night wins
+        if entry["kind"] == "rating":
+            rated[entry["night"]] = entry["value"]
+        else:
+            notes.setdefault(entry["night"], []).append(entry["text"])
     samples = ("22:00", "00:00", "03:00", "06:00")
     lines = [
-        f"{'night':<11}{'tier':<5}{'load':<6}"
+        f"{'night':<11}{'tier':<5}{'load':<6}{'heat':<6}{'hum':<5}{'rating':<10}"
         + "".join(f"{label + ' fc/act':<20}" for label in samples)
         + "min fc/act"
     ]
@@ -575,7 +591,8 @@ def review(nights):
                 errors.setdefault("median", []).append(median[i] - actual[when])
                 for name, m in models.items():
                     errors.setdefault(name, []).append(m["temperature_2m"][i] - actual[when])
-        row = f"{night:<11}{r['tier']:<5}{r['load']:<6.1f}"
+        split = [f"{r[k]:.1f}" if k in r else "-" for k in ("heat", "humidity")]
+        row = f"{night:<11}{r['tier']:<5}{r['load']:<6.1f}{split[0]:<6}{split[1]:<5}{rated.get(night, '-'):<10}"
         for label in samples:
             i = [when[-5:] for when in r["hours"]].index(label)
             values = [m["temperature_2m"][i] for m in models.values()]
@@ -585,6 +602,7 @@ def review(nights):
         in_window = [v for when, v in actual.items() if r["hours"][0] <= when <= r["hours"][-1] and v is not None]
         row += f"{min(median):.1f} / " + (f"{min(in_window):.1f}" if in_window else "-")
         lines.append(row)
+        lines += [" " * 11 + f"note: {text}" for text in notes.get(night, [])]
         if r["ac_timer"]:
             lines.append(" " * 11 + "AC: " + ", ".join(f"{start} {length}m" for start, length in r["ac_timer"]))
     lines.append("")
@@ -596,6 +614,111 @@ def review(nights):
         mae = statistics.fmean(abs(d) for d in diffs)
         lines.append(f"  {name:<14} mean abs {mae:.1f}°  bias {statistics.fmean(diffs):+.1f}°")
     return "\n".join(lines)
+
+
+RATING_VALUES = {"too_hot": "Too hot", "ok": "OK", "too_cold": "Too cold"}
+RATING_RE = re.compile(r"rating (\d{4}-\d{2}-\d{2}) (too_hot|ok|too_cold)")
+
+
+def feedback_topic(cfg):
+    return load_ntfy_topic() + cfg["params"]["feedback"]["topic_suffix"]
+
+
+def ntfy_poll(topic):
+    """Every cached message on the topic. ntfy answers one JSON object per line, so http_get_json can't parse it."""
+    url = f"{NTFY_URL}{topic}/json?poll=1&since=all"
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    try:
+        with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT_SEC) as resp:
+            lines = resp.read().decode("utf-8", "replace").splitlines()
+        events = [json.loads(line) for line in lines if line.strip()]
+    except urllib.error.HTTPError as e:
+        # The URL holds the topic, which is secret: keep it out of the error (and so out of the logs).
+        raise CheckError(f"ntfy poll: HTTP {e.code}", status=e.code) from e
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        raise CheckError(f"ntfy poll failed: {type(e).__name__}") from e
+    except json.JSONDecodeError as e:
+        raise CheckError(f"ntfy poll: non-JSON line: {e}") from e
+    return [e for e in events if e.get("event") == "message"]
+
+
+def read_ratings():
+    if not RATINGS_PATH.exists():
+        return []
+    return [json.loads(line) for line in RATINGS_PATH.read_text().splitlines() if line.strip()]
+
+
+def collect_feedback(cfg):
+    """Store new ratings and notes from the feedback topic in ratings.jsonl. Best effort: never raises.
+
+    ntfy.sh keeps messages ~12 h, so this runs on every timer run, morning ones included."""
+    name, fb = cfg["name"], cfg["params"]["feedback"]
+    try:
+        tz = ZoneInfo(cfg["timezone"])
+        seen = {r["ntfy_id"] for r in read_ratings()}
+        added = 0
+        with RATINGS_PATH.open("a") as ratings:
+            for msg in ntfy_poll(feedback_topic(cfg)):
+                if msg["id"] in seen:
+                    continue
+                when = datetime.fromtimestamp(msg["time"], tz)
+                text = msg.get("message", "").strip()
+                entry = {"ntfy_id": msg["id"], "time": when.isoformat(timespec="seconds")}
+                if rating := RATING_RE.fullmatch(text):
+                    entry |= {"night": rating[1], "kind": "rating", "value": rating[2]}
+                else:
+                    night = when.date() - timedelta(days=1 if when.hour < fb["advice_from_hour"] else 0)
+                    entry |= {"night": night.isoformat(), "kind": "note", "text": text}
+                ratings.write(json.dumps(entry) + "\n")
+                seen.add(msg["id"])
+                added += 1
+        if added:
+            log(name, f"feedback | {added} new")
+    except Exception as e:  # noqa: BLE001 - feedback must never fail a run
+        log(name, f"feedback | skipped | {type(e).__name__}: {e}")
+
+
+def maybe_prompt(cfg, state):
+    """Morning push asking how last night went, after nights with tier >= 1; once per night."""
+    name, fb = cfg["name"], cfg["params"]["feedback"]
+    now = datetime.now(ZoneInfo(cfg["timezone"]))
+    night = (now.date() - timedelta(days=1)).isoformat()
+    if now.hour < fb["prompt_from_hour"] or state["last_prompted_night"] == night:
+        return
+    record = None
+    if HISTORY_PATH.exists():
+        for line in HISTORY_PATH.read_text().splitlines():
+            if line.strip() and (r := json.loads(line)).get("night") == night:
+                record = r
+    if record is None or record["tier"] == 0:
+        return
+    split = (
+        f"heat {record['heat']:.1f} + humidity {record['humidity']:.1f}" if "heat" in record else "split not recorded"
+    )
+    topic_url = NTFY_URL + feedback_topic(cfg)
+    body = (
+        f"Forecast: **{record['title']}**, load {record['load']:.1f} ({split}), tier {record['tier']}.\n\n"
+        'Tap a rating. To note what you did, publish to the feedback topic from the ntfy app '
+        '(e.g. "both zones, cool 25").'
+    )
+    actions = [
+        {"action": "http", "label": label, "url": topic_url, "method": "POST", "body": f"rating {night} {value}", "clear": True}
+        for value, label in RATING_VALUES.items()
+    ]
+    day = date.fromisoformat(night)
+    try:
+        notify(
+            f"How did you sleep? ({day:%a} {day.day} {day:%b} night)",
+            body,
+            priority=3,
+            markdown=True,
+            actions=actions,
+        )
+    except Exception as e:  # noqa: BLE001 - leave state alone so the :45 run retries
+        log(name, f"prompt | failed | {type(e).__name__}: {e}")
+        return
+    state["last_prompted_night"] = night
+    log(name, f"prompt | sent for {night}")
 
 
 # ==== END SITE-SPECIFIC ====================================================
@@ -615,7 +738,7 @@ def load_ntfy_topic():
     sys.exit(f"NTFY_TOPIC not set (env or {ENV_FILE})")
 
 
-def notify(title, message, priority=3, click=None, tags=None, markdown=False):
+def notify(title, message, priority=3, click=None, tags=None, markdown=False, actions=None):
     payload = {
         "topic": load_ntfy_topic(),
         "title": title,
@@ -628,6 +751,8 @@ def notify(title, message, priority=3, click=None, tags=None, markdown=False):
         payload["tags"] = tags
     if markdown:
         payload["markdown"] = True
+    if actions:
+        payload["actions"] = actions
     # JSON publish, not header publish: urllib headers must be latin-1.
     req = urllib.request.Request(
         NTFY_URL,
@@ -670,6 +795,7 @@ def load_state():
         "last_heartbeat": None,
         "checks_since_heartbeat": 0,
         "errors_since_heartbeat": 0,
+        "last_prompted_night": None,
     }
     if STATE_PATH.exists():
         state.update(json.loads(STATE_PATH.read_text()))
@@ -834,6 +960,12 @@ def main():
 
     state = load_state()
     try:
+        if not args.race:
+            collect_feedback(cfg)
+            if datetime.now(ZoneInfo(cfg["timezone"])).hour < cfg["params"]["feedback"]["advice_from_hour"]:
+                maybe_prompt(cfg, state)
+                log(cfg["name"], "feedback run | no advice check before advice_from_hour")
+                return 0
         if args.race:
             if "race" not in cfg:
                 sys.exit("config.json has no 'race' block")

@@ -4,12 +4,17 @@
   "deep_link": null,
   "expires": "2027-03-31",
   "timezone": "Australia/Sydney",
-  "schedule": "*-*-* 18:30/15:00 Australia/Sydney",
+  "schedule": "*-*-* 07,10,14,19:30,45 Australia/Sydney",
   "jitter_sec": 0,
   "error_threshold": 2,
   "heartbeat_hours": 8760,
   "hit_priority": 3,
   "params": {
+    "feedback": {
+      "topic_suffix": "-sleep-feedback",
+      "advice_from_hour": 19,
+      "prompt_from_hour": 7
+    },
     "timezone": "Australia/Sydney",
     "latitude": null,
     "longitude": null,
