@@ -12,8 +12,9 @@ on whatever model the user started this session on — there are no model
 handoffs and you never stop to ask for a different model. You work through
 each group, review its diff, gate, commit, and log. How a group gets
 implemented depends on the mode below. Don't re-plan what the plans already
-settled. If the session grows long, the log and ticked PLAN.md steps are
-durable: the user can `/clear` and have you resume from section 0.
+settled. If the session grows long, the log, the per-step ticks in PLAN.md
+and the working tree are durable checkpoints: the user can `/clear` at any
+point — even between steps of a group — and have you resume from section 0.
 
 Mode: <solo|delegate>
 
@@ -88,10 +89,16 @@ when reviewing the named step.
      dirty tree and stop — unrelated uncommitted changes would leak into the
      first item's commit.
    - **Resume after a normal pause** (no pending FAILURE.md): any
-     uncommitted changes must match exactly the `Files:` of the steps already
-     ticked in the item you're resuming mid-way through. If they don't, treat
-     it as a failure (see below) — you cannot tell which changes belong to
-     this run.
+     uncommitted changes must fall within the union of the `Files:` of the
+     steps already ticked and the `Files:` of the group containing the first
+     unchecked step. If any changed file falls outside that union, treat it
+     as a failure (see below) — you cannot tell which changes belong to this
+     run. Within the union, verify your exact position before implementing:
+     for each unchecked step of that group, run its `Done when:` — a step
+     that passes is already done, so tick it and move on; a step that fails
+     is incomplete or not started, so finish it from where it stands, re-run
+     its `Done when:`, and tick it. (These checks are mechanical either way;
+     in delegate mode run them yourself, not a sub-agent.)
    - **Resume after a re-plan** (EXECUTION-LOG.md's last entry for this item
      is RE-PLAN): trust the re-plan's stated decision about the working tree
      in the updated PLAN.md's Technical Context — it already reconciled
@@ -111,9 +118,17 @@ when reviewing the named step.
       REQUIREMENTS.md, the Reuse entries and Boundaries, and any tripwires
       named for these steps.
       - **solo:** implement the tasks yourself, staying within the steps'
-        `Files:`.
+        `Files:`. After each step, run that step's `Done when:` immediately
+        and **tick that step's tasks in PLAN.md the moment it passes** — the
+        tick is a checkpoint (a cold cache mid-group leaves a recoverable
+        position, and a broken step is caught before the next steps build on
+        it). If part of the `Done when:` can only run once a later step has
+        landed, tick the step and continue; the group review in (c) closes
+        the deferred part.
       - **delegate:** follow "Delegating a group" below, then continue at (c)
-        when the sub-agent returns.
+        when the sub-agent returns. Steps get ticked in (c), individually,
+        as each step's `Done when:` passes — the tick position matters the
+        same way.
       A group with a `High risk:` step gets a closer read in (c): check the
       flag's stated reason against the diff explicitly.
    c. **Review as if someone else wrote it.** Build the diff:
@@ -127,11 +142,14 @@ when reviewing the named step.
       or excluded for a stated reason.
    d. Anywhere the result departed from the plan is a divergence: settle it
       with the Forks process (log it) rather than leaving it implicit.
-   e. Tick the group's step tasks in PLAN.md and log a DONE entry naming the
-      group (and, in delegate mode, the model the sub-agent ran on). If a fix
-      is needed, make it (in delegate mode, you may send the sub-agent's
-      findings back to a fresh sub-agent or fix small ones yourself) and redo
-      (c) — at most 2 rounds per group, then it's a failure.
+   e. Tick any step tasks still unchecked (some steps' `Done when:` only
+      pass during (c); a fix round may also have changed a ticked step, so
+      re-run its `Done when:` and keep every tick accurate), then log a DONE
+      entry naming the group (and, in delegate mode, the model the sub-agent
+      ran on). If a fix is needed, make it (in delegate mode, you may send
+      the sub-agent's findings back to a fresh sub-agent or fix small ones
+      yourself) and redo (c) — at most 2 rounds per group, then it's a
+      failure.
 3. **Review the whole item against REQUIREMENTS.md.** Once every group has
    landed, go through each Validated Requirement by ID (`R1`, `R2`, …) —
    starting from the steps whose `Serves:` cites it — and find where the
