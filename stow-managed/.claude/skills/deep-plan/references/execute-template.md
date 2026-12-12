@@ -32,6 +32,7 @@ Artifact directory: <abs-path>
 - Diff files: <abs-path>/items/NN-<slug>/review/<gid>-diff.md
 - Review-package script: <abs-path-to-skill>/scripts/review-package (written
   `<review-package>` below)
+- Preflight: <abs-path>/PREFLIGHT.sh (omit this line and section 0 step 3 if the plan has no external prerequisites)
 - Log: <abs-path>/EXECUTION-LOG.md (append-only; create if missing)
 
 ## Groups
@@ -66,9 +67,22 @@ when reviewing the named step.
    **clear and re-plan**; see Failures), and wait for their choice. Do not
    attempt a fix before they choose, and do not skip past that item to a later
    one.
-3. Position = the first unchecked item in ROADMAP.md, then within it the
+3. **Preflight.** Run `bash <abs-path>/PREFLIGHT.sh` if EXECUTION-LOG.md has
+   no `PREFLIGHT-OK` entry, or if its last entry for any item is `RE-PLAN`
+   with no `PREFLIGHT-OK` after it (the re-plan may have added
+   prerequisites). Otherwise skip it — it already passed and is not re-run on
+   ordinary resumes.
+   - **Exit 0:** append a `PREFLIGHT-OK` log entry (one line: the script's
+     output) and continue. Don't re-read or re-explain the script.
+   - **Exit non-zero:** the user owes setup that you cannot do. Print the
+     script's `FAIL` lines verbatim as a checklist, say the run is blocked
+     until they're done, and **stop** — no FAILURE.md, no log entry, no
+     workaround, no stubbing or mocking the missing thing, no starting items
+     that don't need it. This is a wait, not a failure. When the user says
+     it's set up, re-run the script; repeat until it passes.
+4. Position = the first unchecked item in ROADMAP.md, then within it the
    first unchecked step in that item's PLAN.md.
-4. Run `git status --porcelain`.
+5. Run `git status --porcelain`.
    - **Fresh start** (no EXECUTION-LOG.md yet): it must be clean. If not,
      write a FAILURE.md for item 1 (see the Failures section) explaining the
      dirty tree and stop — unrelated uncommitted changes would leak into the
@@ -306,7 +320,7 @@ outside this protocol regardless of how the run went.
 ## EXECUTION-LOG.md entry format
 
 ```
-## <ISO 8601 timestamp> — item <n> group <gid>|step <k> — DONE|FORK|PATCH|HALT-FAILURE|RESOLVED|RE-PLAN|ITEM-DONE
+## <ISO 8601 timestamp> — item <n> group <gid>|step <k> — PREFLIGHT-OK|DONE|FORK|PATCH|HALT-FAILURE|RESOLVED|RE-PLAN|ITEM-DONE
 <2-5 lines: what happened, and for FORK/PATCH/HALT-FAILURE/RESOLVED/RE-PLAN, why.
 FORK entries end with their `Ruling:` line.>
 ```

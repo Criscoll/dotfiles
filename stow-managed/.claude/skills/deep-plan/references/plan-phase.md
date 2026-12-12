@@ -219,7 +219,11 @@ Do NOT paste entire files — just the skeleton and signatures needed to write t
    - every item has a runnable Testing & Verification gate that a headless
      executor can execute, and a Commits section;
    - no item's Boundaries conflict with another's (e.g. one item's ✅ Always
-     contradicts another's 🚫 Never).
+     contradicts another's 🚫 Never);
+   - every External Prerequisite (`P<n>`) in any REQUIREMENTS.md has a probe
+     that would actually fail if it were missing or wrong (a file that exists
+     but holds an expired token passes `test -f`; call the API instead), and
+     no step relies on external setup that isn't listed as a `P<n>`.
 
    Fix anything you find in place, in the affected PLAN.md files, and report
    what you fixed and why.
@@ -254,6 +258,22 @@ Do NOT paste entire files — just the skeleton and signatures needed to write t
      tripwire: name the step, what a plausible-but-wrong diff looks like, and
      the command or read that exposes it. Tripwires tell the executor
      where to look hardest during review — don't leave finding them to luck.
+   - **Write `PREFLIGHT.sh`** in the artifact directory — only if any
+     REQUIREMENTS.md has External Prerequisites; otherwise skip it and omit
+     the preflight step from EXECUTE.md. One bash script covering every `P<n>`:
+     - Read-only and idempotent: probes only, never creates, writes or mutates
+       anything outside `/tmp`.
+     - Never prints secret values — report presence/validity, not content.
+     - Silent on success: one line `PREFLIGHT OK (<n> checks)` and exit 0. This
+       keeps the passing case near-free for the executor's context.
+     - On failure, run every probe (don't stop at the first), print for each
+       failing one `FAIL P<n>: <what is missing> — <exact action for the user:
+       path/layout it must have>`, and exit 1. The output is the user's setup
+       checklist, so it must be actionable without re-reading the plan.
+     - Absolute paths, `set -u`, a comment per probe naming its `P<n>`.
+     Run it yourself once now. Failures are expected if the user hasn't set
+     things up yet; what you're verifying is that it runs, reports each
+     failing `P<n>` clearly, and doesn't crash on a missing file.
    - **Write `EXECUTE.md`** from the template in
      `references/execute-template.md` (read it now:
      `cat "$CLAUDE_SKILL_DIR/references/execute-template.md"`) in the
@@ -266,6 +286,11 @@ Do NOT paste entire files — just the skeleton and signatures needed to write t
      protocol — it implements (or delegates), reviews, gates, commits, and
      logs end to end without further prompting, only stopping to write a
      failure report and halt, or when finished. There are no model switches.
+   - **If `PREFLIGHT.sh` exists, tell the user what they owe before the run**:
+     list each `P<n>` (what, where it must end up) and give
+     `bash <abs-path>/PREFLIGHT.sh` to check their setup before launching the
+     executor. The executor runs the same script as its first action and
+     won't start item 1 until it passes, so doing this first saves a stop.
    - Hand over the pointer prompt as a **fenced code block** (never a `>`
      blockquote — it copies clean):
 

@@ -66,6 +66,10 @@ retry logic assumed the API was idempotent and it isn't".
 8. **Gate → resume Execute.** On approval:
    - Delete `items/NN-<slug>/FAILURE.md` — its content is now stale (the plan
      changed to address it); the history stays in `EXECUTION-LOG.md` instead.
+   - If the re-plan added or changed External Prerequisites, update
+     `PREFLIGHT.sh` (and add it to EXECUTE.md if the roadmap had none). The
+     executor re-runs preflight after a `RE-PLAN` entry, so a new prerequisite
+     blocks resumption until the user has provided it — tell them what's new.
    - Append a `RE-PLAN` entry to `EXECUTION-LOG.md` summarizing what changed
      in item N, what (if anything) was patched downstream, and why.
    - Tell the user plainly, and hand the pointer prompt back as a fenced code

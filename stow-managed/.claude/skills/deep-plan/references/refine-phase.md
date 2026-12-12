@@ -28,6 +28,15 @@ so cross-item dependencies get caught now, not discovered mid-execution.
    questions per call) rather than asking one item at a time. `[quick]` items
    are skipped entirely — they never get a `REQUIREMENTS.md`.
 
+   While validating, also ask: *what would the executor need that only the
+   user can set up?* (credentials, accounts, hand-placed assets, services). The
+   executor runs headless and can't conjure these, and discovering one missing
+   mid-run strands half-committed work. Record each as an **External
+   Prerequisite** in that item's REQUIREMENTS.md. If a `[quick]` item needs one,
+   put it in the nearest non-`[quick]` item's section, or ask the user which.
+   Check the roadmap's "Context gathered → Access / External resources" for
+   ones already known.
+
 3. **Write `items/NN-<item-slug>/REQUIREMENTS.md` for each non-`[quick]`
    item.** Create the `items/NN-<item-slug>/` directory as needed. No
    technical design in any of these files — that is the Plan phase's job.
@@ -59,6 +68,19 @@ rather than silently dropped.
 Confirmed facts from the codebase, docs, or context that establish the item is
 feasible — relevant file paths, how the affected components connect, constraints
 discovered, prior work from git log or earlier roadmap items.
+
+## External Prerequisites
+Omit this section if the item needs nothing from outside the repo. Otherwise,
+list every thing the executor cannot create itself and that must exist before
+the run starts — accounts, API tokens/PATs and the file they must be stored in,
+assets in a specific Drive/bucket folder structure, running services, installed
+CLIs, network access. One bullet each:
+- **P1** — <what the user must provide> · <exact place it must end up (path,
+  env var, folder layout)> · <how to probe it read-only, e.g. a script call or
+  `curl` that returns 200 / lists the expected files>
+Do not list things an earlier roadmap item builds — those are contracts, not
+prerequisites. Number `P1`, `P2`, … roadmap-wide (not per item) so Plan can
+merge them into one preflight script.
 
 ## Open Questions
 What must still be answered before planning can start. Name what is unknown
