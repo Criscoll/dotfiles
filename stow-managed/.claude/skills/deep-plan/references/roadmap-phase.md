@@ -39,7 +39,18 @@ item's REQUIREMENTS.md when its turn comes.
 
 ## Out of Scope
 What the build as a whole does NOT cover.
+
+## Context gathered during Roadmap
+Everything learned this session that Refine can't re-derive from the code alone:
+- Access: where credentials/tokens are loaded from (never the values), which
+  frame/file/node/URL to use.
+- External resources: IDs, links, assets available or missing.
+- Constraints discovered (infra, network, budget, tooling).
+- Rejected options, each with the reason.
+Omit a bullet if empty. Screenshots and downloads are not kept; note how to refetch.
 ```
+
+   The next phase starts from a cleared session, so this block is the handoff: write it before the gate, unprompted. If something from the session isn't in the file, it is lost.
 
 5. **Annotation cycle on `ROADMAP.md`.** This is a review pass for what you asked about above, not a substitute for it — genuine slicing ambiguity should already have gone through `AskUserQuestion` in step 3. Because you asked about ambiguity as you hit it, the roadmap you're handing back should have nothing open in it; the review is optional, so offer approval as an equal path rather than implying an annotation round is required:
 
@@ -49,6 +60,8 @@ What the build as a whole does NOT cover.
 
 6. **Gate → handoff to Refine.** When the user approves, do NOT roll into the next phase. Tell them plainly:
 
-   > Roadmap approved. Run `/clear` to start a fresh session, then invoke `/deep-plan` again — it will detect ROADMAP.md and enter the Refine phase, covering every item.
+   > Roadmap approved; session context is saved in ROADMAP.md. Next: `/clear`, then `/deep-plan` (no arguments) — it enters Refine for every item.
+
+   Say only that. If the user asks to continue in this session, give one sentence — the roadmap is the full handoff and Refine works best from a clean context — and repeat the two commands. Don't debate it and don't offer to chain phases.
 
    If the artifacts live outside the repo (user specified a custom path), remind them to re-invoke from the same working directory or pass the path again so the next phase resolves the same artifact directory.
