@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Render a diagram source file to SVG + PNG next to it.
+# Usage: render <file.d2|file.mmd> [--theme T] [--layout dagre|elk] [--sketch]
+#   --theme   d2: theme ID (`d2 themes`); mermaid: default|neutral|dark|forest
+#   --layout  d2 only
+#   --sketch  d2 only (hand-drawn look)
+# Prints the two output paths on success; on failure prints the renderer's error
+# (with line numbers) and exits non-zero.
+set -euo pipefail
+
+usage() { sed -n 2,8p "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+[[ $# -ge 1 ]] || usage
+src="$1"; shift
+[[ -f "$src" ]] || { echo "no such file: $src" >&2; exit 2; }
+
+theme=""; layout=""; sketch=0
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --theme)  theme="${2:?}"; shift 2 ;;
+    --layout) layout="${2:?}"; shift 2 ;;
+    --sketch) sketch=1; shift ;;
+    *) usage ;;
+  esac
+done
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+stem="${src%.*}"
+
+case "$src" in
+  *.d2)
+    command -v d2 >/dev/null || { "$here/check-deps" d2; exit 1; }
+    args=(--pad 40)
+    [[ -n "$theme" ]] && args+=(--theme "$theme")
+    [[ -n "$layout" ]] && args+=(--layout "$layout")
+    [[ "$sketch" -eq 1 ]] && args+=(--sketch)
+    # d2 logs "success: ..." on stderr; only surface its output on failure.
+    for ext in svg png; do
+      if ! out="$(d2 "${args[@]}" "$src" "$stem.$ext" 2>&1)"; then
+        echo "$out" >&2; exit 1
+      fi
+    done
+    ;;
+  *.mmd|*.mermaid)
+    command -v mmdc >/dev/null || { "$here/check-deps" mermaid; exit 1; }
+    args=(-q -b white)
+    [[ -n "$theme" ]] && args+=(-t "$theme")
+    # --no-sandbox: Chrome's sandbox needs unprivileged user namespaces, which
+    # AppArmor blocks on this VPS; input is our own mermaid source, so the
+    # sandbox buys little here.
+    args+=(-p "$here/puppeteer-config.json")
+    # Mermaid's default font isn't installed here, so boxes get sized for one
+    # font and drawn in another and labels overflow. Pin a common one.
+    args+=(-c "$here/mermaid-config.json")
+    mmdc "${args[@]}" -i "$src" -o "$stem.svg"
+    # scale 2 so PNG text stays legible when zoomed on a phone.
+    mmdc "${args[@]}" -s 2 -i "$src" -o "$stem.png"
+    ;;
+  *)
+    echo "unsupported source: $src (expected .d2, .mmd or .mermaid)" >&2; exit 2 ;;
+esac
+
+echo "$stem.svg"
+echo "$stem.png"

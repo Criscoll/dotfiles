@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Preflight for the diagrams skill: is each renderer installed and usable?
+# Usage: check-deps [d2|mermaid|all]   (default: all)
+# Exit 0 if every requested tool is ready, 1 otherwise. Read-only.
+set -u
+
+want="${1:-all}"
+case "$want" in d2|mermaid|all) ;; *) echo "usage: check-deps [d2|mermaid|all]" >&2; exit 2 ;; esac
+rc=0
+
+if [[ "$want" == d2 || "$want" == all ]]; then
+  if command -v d2 >/dev/null 2>&1; then
+    echo "OK       d2 $(d2 --version 2>/dev/null)"
+  else
+    echo "MISSING  d2 — install: curl -fsSL https://d2lang.com/install.sh | sh -s --   (lands in ~/.local/bin)"
+    rc=1
+  fi
+fi
+
+if [[ "$want" == mermaid || "$want" == all ]]; then
+  if command -v mmdc >/dev/null 2>&1; then
+    echo "OK       mmdc $(mmdc --version 2>/dev/null)"
+    # mmdc drives a headless Chrome that puppeteer downloads at install time.
+    # bun skips postinstall scripts for untrusted packages, so the binary can
+    # exist without a browser; that only surfaces as a launch error mid-render.
+    cache="${PUPPETEER_CACHE_DIR:-$HOME/.cache/puppeteer}"
+    if compgen -G "$cache/chrome-headless-shell/*" >/dev/null || compgen -G "$cache/chrome/*" >/dev/null; then
+      echo "OK       puppeteer browser in $cache"
+    else
+      echo "MISSING  puppeteer browser in $cache — install: bunx puppeteer browsers install chrome-headless-shell"
+      rc=1
+    fi
+  else
+    echo "MISSING  mmdc — install: bun add -g @mermaid-js/mermaid-cli   (needs bun in ~/opt/bun: curl -fsSL https://bun.sh/install | BUN_INSTALL="$HOME/opt/bun" bash; ~/bin/bun and ~/bin/mmdc wrappers then resolve it)"
+    rc=1
+  fi
+fi
+
+exit "$rc"

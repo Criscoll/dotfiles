@@ -1,0 +1,3 @@
+#!/bin/sh
+export BUN_INSTALL="$HOME/opt/bun"
+exec "$BUN_INSTALL/bin/bun" "$@"

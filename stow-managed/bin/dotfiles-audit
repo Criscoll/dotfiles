@@ -98,6 +98,8 @@ _ver_cmd() {
     xsv)       echo "xsv --version" ;;
     vd)        echo "vd --version" ;;
     claude)    echo "claude --version" ;;
+    d2)        echo "d2 --version" ;;
+    mmdc)      echo "mmdc --version" ;;
     go)        echo "go version" ;;
     *)         echo "" ;;
   esac
@@ -123,7 +125,7 @@ print(-1 if a < b else (1 if a > b else 0))
 ' "$1" "$2" 2>/dev/null
 }
 
-VERSION_TOOLS="nvim tmux zsh git rclone delta uv fzf rg alacritty hx pi xsv vd claude go"
+VERSION_TOOLS="nvim tmux zsh git rclone delta uv fzf rg alacritty hx pi xsv vd claude go d2 mmdc"
 
 # Repo root derived from the script's own real path (bin/ → stow-managed/ → root),
 # so the symlinked ~/bin/dotfiles-audit case resolves correctly from any CWD.
@@ -327,6 +329,10 @@ section "Optional / WIP Tools"
 check_bin_warn mbsync   "mbsync (mail sync)"
 check_bin_warn msmtp    "msmtp (mail send)"
 check_bin_warn neomutt  "neomutt (mail client)"
+check_bin_warn d2       "d2 (diagrams skill)"
+check_bin_warn mmdc     "mmdc (diagrams skill; bun add -g @mermaid-js/mermaid-cli)"
+[[ -e ~/opt/bun/bin/bun ]] && pass "bun (~/opt/bun)" || warn "bun absent from ~/opt/bun (optional; needed for mmdc)"
+[[ -e ~/opt/bun/bin/mmdc ]] || warn "mmdc wrapper backing ~/opt/bun/bin/mmdc missing (optional)"
 
 # ── 11. Version Drift ────────────────────────────────────────────────────────
 section "Version Drift"

@@ -30,6 +30,9 @@ exec "$HOME/opt/nvim-linux-x86_64.appimage" "$@"
 | `vd` | `~/opt/visidata/bin/vd` |
 | `uv` | `~/opt/uv/uv` |
 | `uvx` | `~/opt/uv/uvx` |
+| `bun` | `~/opt/bun/bin/bun` (wrapper sets `BUN_INSTALL=~/opt/bun`) |
+| `bunx` | `~/opt/bun/bin/bunx` (same) |
+| `mmdc` | `~/opt/bun/bin/mmdc` (`bun add -g @mermaid-js/mermaid-cli`) |
 
 **Paths are conventions, not guarantees.** If a wrapper-backed command fails, verify the binary exists before assuming the wrapper is wrong:
 ```bash
@@ -82,6 +85,14 @@ find them:
 ```bash
 curl -LsSf https://astral.sh/uv/install.sh | sh
 mkdir -p ~/opt/uv && mv ~/.local/bin/uv ~/.local/bin/uvx ~/opt/uv/
+```
+
+`bun` installs the same way: point the installer at `~/opt/bun` (it also appends PATH lines to
+`~/.bashrc`; those aren't needed, since the tracked wrappers cover it). The `bun` wrapper exports
+`BUN_INSTALL`, so `bun add -g` globals land in `~/opt/bun/bin/`; each global CLI you want on PATH
+needs its own wrapper here (see `mmdc`).
+```bash
+curl -fsSL https://bun.sh/install | BUN_INSTALL="$HOME/opt/bun" bash
 ```
 All Python scripts under `bin/` and `agent_scripts/` follow this pattern.
 
