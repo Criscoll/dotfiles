@@ -1,20 +1,17 @@
 ---
 name: notes
 description: >-
-  Maintain and navigate the scribbles 01_Notes vault — folder taxonomy, note
-  placement, file naming, frontmatter, aliases, Index.md, and sourced
-  research. Use the vault as a knowledge base: when investigating a topic,
-  search it first before duplicating work. Auto-invoke BEFORE creating a new
-  note, choosing where a note belongs, writing or editing frontmatter,
-  creating folder aliases, creating or updating an Index.md, writing up
-  research findings into a note, reviewing 01_Notes structure, or looking for
-  existing documentation on a topic within the vault. Trigger phrases:
-  "create a note", "new note", "add a note", "where does this note go", "note
-  aliases", "folder aliases", "semantic search notes", "note frontmatter",
-  "01_Notes", "scribbles notes", "note template", "which folder", "notes
-  management", "note naming", "Index.md", "folder index", "note index",
-  "cite sources", "save research to a note", "search the vault", "do I have
-  notes about", "is there a note on", "find existing knowledge".
+  Maintain and navigate the scribbles 01_Notes vault and write workbench task
+  notes — taxonomy, placement, naming, frontmatter, aliases, Index.md, and
+  sourced research. Search the vault first before duplicating work.
+  Auto-invoke BEFORE creating a note, choosing where one belongs, editing
+  frontmatter, creating aliases or an Index.md, writing research findings into
+  a note, writing task notes or supporting files in a workbench task, or
+  looking for existing documentation in the vault. Trigger phrases: "create a
+  note", "new note", "task notes", "supporting files", "where does this note
+  go", "note aliases", "note frontmatter", "01_Notes", "which folder",
+  "Index.md", "cite sources", "save research to a note", "search the vault",
+  "do I have notes about", "is there a note on".
 disable-model-invocation: false
 ---
 
@@ -260,6 +257,35 @@ single-container setups [2]. Both trade off differently under load [1] [2].
 1. [Docker networking docs](https://docs.docker.com/network/) — accessed 2026-07-28
 2. [Stack Overflow: bridge vs host mode](https://stackoverflow.com/...) — accessed 2026-07-28
 ```
+
+---
+
+## Standard Notes vs Task Notes
+
+Two kinds of note, written to different rules:
+
+| | Standard note | Task note |
+|---|---|---|
+| Lives in | `~/Repos/scribbles/01_Notes/` vault | `02_Workbench/<stage>/<Task>/` (usually its `01_Notes/`) |
+| Purpose | Durable knowledge, reusable across topics | Context, research and scratch for one task |
+| Naming | Title-cased natural language (see File Naming) | Free-form (`links.md`, `research.md`) |
+| Frontmatter, `00_Aliases/`, `Index.md` | Required, per the sections above | Not used — the task's `outline.md` is the index |
+| Discovery | Index chain, aliases, vault search | The `# Notes` routing table in `outline.md` (see the `task-management` skill) |
+| Citations | Per "Sourcing Research Findings" | Same rules, no exceptions |
+
+**Task note rules:**
+
+- Common patterns: `links.md` (URLs, external resources), `notes.md` (extra
+  context or research), `concepts.md` (design/concept docs), `ideas.md`
+  (brainstorming not yet promoted to outline todos), and subdirectories like
+  `learning/`, `work/`, `research/` for larger projects.
+- Every file added to a task's `01_Notes/` needs a row (file + one-line
+  summary) in the outline's `# Notes` table — otherwise agents can't find it.
+- Sourced claims in the task's `outline.md` itself follow the same citation
+  rules as any note.
+- If a task note turns out to be durable, reusable knowledge, promote it to the
+  vault: move it to the right folder, add standard frontmatter, update
+  `Index.md`, and replace the task's copy with a link.
 
 ---
 

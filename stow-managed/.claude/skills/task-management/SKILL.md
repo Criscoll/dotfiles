@@ -99,11 +99,8 @@ Structure follows this order (only `# Brief` and `# Outline` are required):
 
 Use `# Outline` (not `# Recursive Outline`) going forward.
 
-If any section cites sourced research findings inline (e.g. a `# Brief` or
-`# Details` section drawing on a linked note in `01_Notes/`), follow the
-citation-marker conventions in the `notes` skill — notably,
-separate adjacent markers with a space (`[1] [2]`, not `[1][2]`) so Markdown
-doesn't misparse them as a reference-style link and silently conceal one.
+If any section cites sourced research findings inline (e.g. in `# Brief` or
+`# Details`), follow the citation conventions in the `notes` skill.
 
 For tasks with distinct workstreams, split the outline into `## Deep Work` and
 `## Shallow Work`. For long-horizon goals, use `## Phase 1`, `## Phase 2`, etc.
@@ -142,26 +139,11 @@ Key rules:
 
 ## Supporting Files
 
-Additional files within a task directory are optional and free-form. Common patterns:
-
-- `links.md` — URLs and external resources
-- `notes.md` — additional context or research
-- `concepts.md` — high-level design or concept documentation
-- `ideas.md` — brainstorming that hasn't been promoted to outline tasks yet
-- Subdirectories like `learning/`, `work/`, `research/` for larger projects
-
-When writing research-backed content into any of these files (notes produced via
-web-search, web-crawl, pdf-parse, or any other lookup), follow the citation
-conventions in the `notes` skill: numbered inline markers (`[1]`, `[2]`) placed
-right after the claim they support, adjacent markers separated by a space
-(`[1] [2]`, not `[1][2]` — Markdown would misparse the latter and silently
-swallow a marker), and a matching numbered `## Sources` section at the bottom
-(`1. [Title](URL) — accessed YYYY-MM-DD`). Every Sources entry must be a real
-markdown link with the actual full URL pasted in — never a bare/placeholder
-URL or title-only citation — so the original source is one click away from the
-note. Reuse a marker for repeat claims from the same source rather than minting a
-new number. The same applies to sourced claims inside the task's `outline.md`
-itself.
+Additional files within a task directory (usually under `01_Notes/`) are
+optional and free-form. **How to write them — file patterns, content rules,
+research citations — is covered by the `notes` skill** (see its "Standard Notes
+vs Task Notes" section); load it before writing any. This skill only covers the
+outline's `# Notes` routing table (above), which must index every file there.
 
 ---
 
