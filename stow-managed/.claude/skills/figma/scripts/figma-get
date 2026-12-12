@@ -1,0 +1,193 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.10"
+# dependencies = []
+# ///
+"""figma-get: Figma URL -> trimmed design spec tree (layout, type, paint, components)."""
+
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _figma import (api_get, collect_assets, eprint, has_image_fill, parse_flags,  # noqa: E402
+                    parse_url, size_str, tmpdir, usage_error)
+
+USAGE = "figma-get <figma-url> [--depth N] [--limit N] [--raw-only]"
+
+
+def hex_color(c, opacity=1.0):
+    r, g, b = (round(c.get(k, 0) * 255) for k in "rgb")
+    a = c.get("a", 1.0) * (opacity if opacity is not None else 1.0)
+    s = f"#{r:02X}{g:02X}{b:02X}"
+    return s if a >= 0.995 else f"{s}@{a:.2f}"
+
+
+def fmt_paint(p):
+    if p.get("visible") is False:
+        return None
+    t = p.get("type")
+    op = p.get("opacity", 1.0)
+    if t == "SOLID":
+        return hex_color(p.get("color", {}), op)
+    if t.startswith("GRADIENT"):
+        stops = ",".join(hex_color(s["color"]) + f"@{s['position']:.2f}" for s in p.get("gradientStops", []))
+        return f"{t.lower()}({stops})"
+    if t == "IMAGE":
+        return f"image({p.get('scaleMode', '?')},ref={str(p.get('imageRef', ''))[:8]})"
+    return t.lower()
+
+
+def fmt_effect(e):
+    if e.get("visible") is False:
+        return None
+    t = e.get("type", "").lower()
+    if t in ("drop_shadow", "inner_shadow"):
+        o = e.get("offset", {})
+        return (f"{t}({o.get('x', 0):g},{o.get('y', 0):g} blur={e.get('radius', 0):g} "
+                f"spread={e.get('spread', 0):g} {hex_color(e.get('color', {}))})")
+    return f"{t}({e.get('radius', 0):g})"
+
+
+def spec_line(node, parent, ctx):
+    t = node.get("type", "?")
+    parts = [node.get("name", ""), t]
+    if node.get("visible") is False:
+        parts.append("HIDDEN")
+        return " | ".join(parts)
+
+    box = node.get("absoluteBoundingBox")
+    if box:
+        pbox = (parent or {}).get("absoluteBoundingBox")
+        pos = f" @{box['x'] - pbox['x']:g},{box['y'] - pbox['y']:g}" if pbox else ""
+        parts.append(f"{size_str(node)}{pos}")
+
+    mode = node.get("layoutMode")
+    if mode and mode != "NONE":
+        lay = [f"layout={mode.lower()}"]
+        if node.get("itemSpacing"):
+            lay.append(f"gap={node['itemSpacing']:g}")
+        pads = [node.get(k, 0) for k in ("paddingTop", "paddingRight", "paddingBottom", "paddingLeft")]
+        if any(pads):
+            lay.append("pad=" + ",".join(f"{p:g}" for p in pads))
+        lay.append(f"align={node.get('primaryAxisAlignItems', 'MIN')}/{node.get('counterAxisAlignItems', 'MIN')}")
+        if node.get("layoutWrap") == "WRAP":
+            lay.append("wrap")
+        parts.append(" ".join(lay))
+    sizing = [f"{ax}={node[k]}" for ax, k in (("w", "layoutSizingHorizontal"), ("h", "layoutSizingVertical"))
+              if node.get(k) and node[k] != "FIXED"]
+    if node.get("layoutGrow"):
+        sizing.append("grow")
+    if sizing:
+        parts.append("sizing " + " ".join(sizing))
+
+    fills = [f for f in map(fmt_paint, node.get("fills") or []) if f]
+    if fills and t != "TEXT":
+        parts.append("fill=" + "+".join(fills))
+    strokes = [s for s in map(fmt_paint, node.get("strokes") or []) if s]
+    if strokes:
+        parts.append(f"stroke={'+'.join(strokes)} w={node.get('strokeWeight', 1):g}"
+                     + (f" {node['strokeAlign'].lower()}" if node.get("strokeAlign") else ""))
+    effects = [e for e in map(fmt_effect, node.get("effects") or []) if e]
+    if effects:
+        parts.append("fx=" + "+".join(effects))
+    if node.get("rectangleCornerRadii"):
+        parts.append("radius=" + ",".join(f"{r:g}" for r in node["rectangleCornerRadii"]))
+    elif node.get("cornerRadius"):
+        parts.append(f"radius={node['cornerRadius']:g}")
+    if node.get("opacity", 1) < 1:
+        parts.append(f"opacity={node['opacity']:.2f}")
+
+    if t == "TEXT":
+        st = node.get("style", {})
+        font = [f"{st.get('fontFamily', '?')}", f"w{st.get('fontWeight', '?')}", f"{st.get('fontSize', '?'):g}px"]
+        if st.get("lineHeightPx"):
+            font.append(f"lh={st['lineHeightPx']:g}")
+        if st.get("letterSpacing"):
+            font.append(f"ls={st['letterSpacing']:g}")
+        if st.get("textCase") and st["textCase"] != "ORIGINAL":
+            font.append(st["textCase"].lower())
+        if st.get("textAlignHorizontal") and st["textAlignHorizontal"] != "LEFT":
+            font.append(st["textAlignHorizontal"].lower())
+        if fills:
+            font.append("color=" + "+".join(fills))
+        text = node.get("characters", "").replace("\n", "\\n")
+        parts.append(f"text({' '.join(font)}) \"{text}\"")
+
+    if t == "INSTANCE" and node.get("componentId"):
+        comp = ctx["components"].get(node["componentId"], {})
+        parts.append(f"instance-of {comp.get('name', '?')} ({node['componentId']})")
+    elif t == "COMPONENT":
+        parts.append(f"component {node.get('id', '')}")
+
+    for kind, sid in (node.get("styles") or {}).items():
+        s = ctx["styles"].get(sid)
+        if s:
+            parts.append(f"style:{kind}={s.get('name', sid)}")
+
+    if has_image_fill(node):
+        refs = [p["imageRef"] for p in node["fills"] if p.get("type") == "IMAGE" and p.get("imageRef")]
+        parts.append("imageRef=" + ",".join(refs))
+    return " | ".join(parts)
+
+
+def main():
+    pos, opts = parse_flags(sys.argv[1:], {"--depth": int, "--limit": int, "--raw-only": bool}, USAGE)
+    if len(pos) != 1:
+        usage_error(USAGE)
+    key, node_id = parse_url(pos[0])
+    depth = opts.get("--depth")
+    limit = opts.get("--limit", 0)
+
+    if node_id:
+        params = {"ids": node_id, "geometry": "paths"}
+        if depth is not None:
+            params["depth"] = depth
+        data = api_get(f"/v1/files/{key}/nodes", params)
+        entry = (data.get("nodes") or {}).get(node_id)
+        if not entry or not entry.get("document"):
+            eprint(f"Node {node_id} not found in file {key}.")
+            sys.exit(1)
+        root = entry["document"]
+        ctx = {"components": entry.get("components", {}), "styles": entry.get("styles", {})}
+    else:
+        depth = 2 if depth is None else depth
+        eprint(f"No node-id in URL: fetching whole file at depth {depth} (can be large; "
+               "link a specific frame for a full spec).")
+        data = api_get(f"/v1/files/{key}", {"depth": depth})
+        root = data.get("document", {})
+        ctx = {"components": data.get("components", {}), "styles": data.get("styles", {})}
+
+    raw_path = tmpdir(key, node_id) / "nodes.json"
+    raw_path.write_text(json.dumps(data, indent=2))
+    print(f"# raw JSON: {raw_path}")
+    if opts.get("--raw-only"):
+        return
+
+    lines = []
+
+    def walk(n, parent, indent):
+        lines.append("  " * indent + spec_line(n, parent, ctx))
+        if n.get("visible") is False:
+            return
+        for c in n.get("children") or []:
+            walk(c, n, indent + 1)
+
+    walk(root, None, 0)
+
+    assets = collect_assets(root)
+    lines.append("")
+    lines.append("# Assets")
+    if not assets:
+        lines.append("(none detected)")
+    for n, kind in assets:
+        lines.append(f"{n.get('id')} | {kind} | {n.get('name', '')} | {size_str(n)}")
+
+    text = "\n".join(lines)
+    if limit and len(text) > limit:
+        text = text[:limit] + f"\n… truncated at {limit} chars (raw JSON above has everything; use --limit 0 for full output)"
+    print(text)
+
+
+if __name__ == "__main__":
+    main()

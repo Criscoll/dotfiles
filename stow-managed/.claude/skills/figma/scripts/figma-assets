@@ -1,0 +1,82 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.10"
+# dependencies = []
+# ///
+"""figma-assets: export image fills and vector/icon nodes under a Figma node."""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _figma import (api_get, collect_assets, download, eprint, parse_flags, parse_url,  # noqa: E402
+                    safe_name, size_str, tmpdir, usage_error)
+
+USAGE = "figma-assets <figma-url> [--out DIR] [--format svg|png] [--scale N]"
+BATCH = 50  # node ids per /v1/images call keeps URLs short
+
+
+def main():
+    pos, opts = parse_flags(sys.argv[1:], {"--out": str, "--format": str, "--scale": float}, USAGE)
+    if len(pos) != 1 or opts.get("--format", "svg") not in ("svg", "png"):
+        usage_error(USAGE)
+    fmt = opts.get("--format", "svg")
+    key, node_id = parse_url(pos[0])
+    if not node_id:
+        eprint("figma-assets needs a node-id in the URL (select a frame in Figma and copy its link).")
+        sys.exit(2)
+
+    data = api_get(f"/v1/files/{key}/nodes", {"ids": node_id})
+    entry = (data.get("nodes") or {}).get(node_id)
+    if not entry or not entry.get("document"):
+        eprint(f"Node {node_id} not found in file {key}.")
+        sys.exit(1)
+    assets = collect_assets(entry["document"])
+    if not assets:
+        print("No results found.")
+        return
+
+    out_dir = Path(opts["--out"]) if "--out" in opts else tmpdir(key, node_id) / "assets"
+    used = set()
+
+    def dest_for(node, ext):
+        base = safe_name(node.get("name", "")) or "asset"
+        name = f"{base}.{ext}"
+        if name in used:
+            name = f"{base}-{safe_name(node['id'])}.{ext}"
+        used.add(name)
+        return out_dir / name
+
+    vectors = [n for n, k in assets if k == "vector"]
+    images = [n for n, k in assets if k == "image"]
+
+    # Image fills: original-resolution files via the imageRef map.
+    if images:
+        ref_urls = (api_get(f"/v1/files/{key}/images").get("meta") or {}).get("images", {})
+        for n in images:
+            refs = [f["imageRef"] for f in n.get("fills", []) if f.get("type") == "IMAGE" and f.get("imageRef")]
+            url = ref_urls.get(refs[0]) if refs else None
+            if not url:
+                eprint(f"No image URL for {n['id']} ({n.get('name')}).")
+                continue
+            dest = download(url, dest_for(n, "png"))
+            print(f"{dest.resolve()} | {n['id']} | {n.get('name', '')} | {size_str(n)}")
+
+    # Vectors/icons: rendered export.
+    for i in range(0, len(vectors), BATCH):
+        chunk = vectors[i:i + BATCH]
+        params = {"ids": ",".join(n["id"] for n in chunk), "format": fmt}
+        if fmt == "png":
+            params["scale"] = opts.get("--scale", 2)
+        urls = api_get(f"/v1/images/{key}", params).get("images") or {}
+        for n in chunk:
+            url = urls.get(n["id"])
+            if not url:
+                eprint(f"No render for {n['id']} ({n.get('name')}).")
+                continue
+            dest = download(url, dest_for(n, fmt))
+            print(f"{dest.resolve()} | {n['id']} | {n.get('name', '')} | {size_str(n)}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,67 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.10"
+# dependencies = []
+# ///
+"""figma-styles: published styles and local variables for a Figma file."""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _figma import FigmaAPIError, api_get, parse_flags, parse_url, usage_error  # noqa: E402
+
+USAGE = "figma-styles <figma-url or file-key>"
+
+
+def hex_color(c):
+    r, g, b = (round(c.get(k, 0) * 255) for k in "rgb")
+    s = f"#{r:02X}{g:02X}{b:02X}"
+    return s if c.get("a", 1) >= 0.995 else f"{s}@{c['a']:.2f}"
+
+
+def fmt_value(v, names):
+    if isinstance(v, dict):
+        if v.get("type") == "VARIABLE_ALIAS":
+            return f"alias({names.get(v.get('id'), v.get('id'))})"
+        if "r" in v:
+            return hex_color(v)
+    return str(v)
+
+
+def main():
+    pos, _ = parse_flags(sys.argv[1:], {}, USAGE)
+    if len(pos) != 1:
+        usage_error(USAGE)
+    key, _node = parse_url(pos[0])
+
+    styles = (api_get(f"/v1/files/{key}/styles").get("meta") or {}).get("styles", [])
+    print("# Styles")
+    if not styles:
+        print("No results found.")
+    for s in styles:
+        print(f"{s.get('style_type', '?')} | {s.get('name', '')} | {s.get('node_id', '')}")
+
+    print("# Variables")
+    try:
+        meta = api_get(f"/v1/files/{key}/variables/local", soft=True).get("meta") or {}
+    except FigmaAPIError as e:
+        if e.status == 403:
+            print("Variables need an Enterprise plan (403 from /variables/local); styles above are all that's available.")
+            return
+        raise
+    variables = meta.get("variables", {})
+    collections = meta.get("variableCollections", {})
+    if not variables:
+        print("No results found.")
+    names = {vid: v.get("name") for vid, v in variables.items()}
+    for v in variables.values():
+        col = collections.get(v.get("variableCollectionId"), {})
+        modes = {m["modeId"]: m["name"] for m in col.get("modes", [])}
+        vals = " ; ".join(f"{modes.get(mid, mid)}={fmt_value(val, names)}"
+                          for mid, val in (v.get("valuesByMode") or {}).items())
+        print(f"{col.get('name', '?')} | {v.get('name', '')} | {v.get('resolvedType', '?')} | {vals}")
+
+
+if __name__ == "__main__":
+    main()

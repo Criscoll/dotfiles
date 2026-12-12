@@ -1,0 +1,40 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.10"
+# dependencies = []
+# ///
+"""figma-render: Figma URL -> rendered PNG/SVG of the node; prints the file path."""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _figma import api_get, download, eprint, parse_flags, parse_url, safe_name, tmpdir, usage_error  # noqa: E402
+
+USAGE = "figma-render <figma-url> [--scale N] [--format png|svg] [--out DIR]"
+
+
+def main():
+    pos, opts = parse_flags(sys.argv[1:], {"--scale": float, "--format": str, "--out": str}, USAGE)
+    if len(pos) != 1 or opts.get("--format", "png") not in ("png", "svg"):
+        usage_error(USAGE)
+    fmt = opts.get("--format", "png")
+    key, node_id = parse_url(pos[0])
+    if not node_id:
+        eprint("figma-render needs a node-id in the URL (select a frame in Figma and copy its link).")
+        sys.exit(2)
+    params = {"ids": node_id, "format": fmt}
+    if fmt == "png":
+        params["scale"] = opts.get("--scale", 2)
+    data = api_get(f"/v1/images/{key}", params)
+    url = (data.get("images") or {}).get(node_id)
+    if not url:
+        eprint(f"Figma returned no render for node {node_id} (err={data.get('err')}).")
+        sys.exit(1)
+    out_dir = Path(opts["--out"]) if "--out" in opts else tmpdir(key, node_id)
+    dest = download(url, out_dir / f"{safe_name(node_id)}.{fmt}")
+    print(dest.resolve())
+
+
+if __name__ == "__main__":
+    main()
