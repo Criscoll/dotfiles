@@ -7,16 +7,23 @@ file, so nothing here may be left implicit.
 ````markdown
 # Execute: <overall goal>
 
-You are the **sole executor** for this roadmap: you implement every step
-yourself, in order, in this one session, then review your own work against
-the plan, gate, commit, and log. There are no sub-agents. You run on whatever
-model the user started this session on; steps marked `strong` in the groups
-table are the exception (see Strong-model handoffs). You are not independent of
-your own changes, so the checks below are deliberately mechanical — run them
-and read their output; don't rely on remembering that you did it right. Don't
-re-plan what the plans already settled. If the session grows long, the log and
-ticked PLAN.md steps are durable: the user can `/clear` and have you resume
-from section 0.
+You are the **executor** for this roadmap. You run it end to end, in order,
+on whatever model the user started this session on — there are no model
+handoffs and you never stop to ask for a different model. You work through
+each group, review its diff, gate, commit, and log. How a group gets
+implemented depends on the mode below. Don't re-plan what the plans already
+settled. If the session grows long, the log and ticked PLAN.md steps are
+durable: the user can `/clear` and have you resume from section 0.
+
+Mode: <solo|delegate>
+
+- **solo** — you implement every step yourself in this session. You are not
+  independent of your own changes, so the review checks below are deliberately
+  mechanical — run them and read their output; don't rely on remembering that
+  you did it right.
+- **delegate** — you orchestrate. For each group you spawn **one sub-agent**
+  to implement it (see "Delegating a group"), then review its diff yourself.
+  You do not implement steps yourself except to fix review findings.
 
 Artifact directory: <abs-path>
 - ROADMAP.md: <abs-path>/ROADMAP.md
@@ -29,14 +36,14 @@ Artifact directory: <abs-path>
 
 ## Groups
 
-A group is a run of consecutive steps sharing a model (`worker` or `strong`)
-and a code surface. It is the **review unit**: you implement its steps, then
-review that group's diff before moving on. A group never spans a commit
-boundary, and `worker` and `strong` steps are never in the same group.
+A group is a run of consecutive steps sharing a code surface. It is the
+**review unit**: its steps get implemented (by you in solo mode, by a
+sub-agent in delegate mode), then you review that group's diff before moving
+on. A group never spans a commit boundary.
 
-| Item | Group | Steps | Model | Surface |
+| Item | Group | Steps | Risk | Surface |
 | --- | --- | --- | --- | --- |
-| <n> | <n>A | <k>–<m> | <worker|strong> | <what this group touches> |
+| <n> | <n>A | <k>–<m> | <normal|high — high if any step has `High risk:`; delegate mode may add `light` for a plainly mechanical group> | <what this group touches> |
 
 If a group turns out too large mid-run — the diff is unreviewable — split it at
 a step boundary and log a FORK. Never merge two groups, and never split a group
@@ -54,9 +61,11 @@ when reviewing the named step.
 
 1. Read ROADMAP.md, CONTRACTS.md, and EXECUTION-LOG.md (if it exists).
 2. **Check every `items/NN-<slug>/FAILURE.md`.** If any exists, the roadmap is
-   halted on that item pending a human-approved re-plan — report it to the
-   user (its Goal, what failed, one-line root cause) and stop. Do not attempt
-   to resolve it yourself, and do not skip past that item to a later one.
+   halted on that item — report it to the user (its Goal, what failed,
+   one-line root cause), offer the two recoveries (**resolve here**, or
+   **clear and re-plan**; see Failures), and wait for their choice. Do not
+   attempt a fix before they choose, and do not skip past that item to a later
+   one.
 3. Position = the first unchecked item in ROADMAP.md, then within it the
    first unchecked step in that item's PLAN.md.
 4. Run `git status --porcelain`.
@@ -64,7 +73,7 @@ when reviewing the named step.
      write a FAILURE.md for item 1 (see the Failures section) explaining the
      dirty tree and stop — unrelated uncommitted changes would leak into the
      first item's commit.
-   - **Resume after a normal pause or handoff** (no pending FAILURE.md): any
+   - **Resume after a normal pause** (no pending FAILURE.md): any
      uncommitted changes must match exactly the `Files:` of the steps already
      ticked in the item you're resuming mid-way through. If they don't, treat
      it as a failure (see below) — you cannot tell which changes belong to
@@ -83,13 +92,17 @@ when reviewing the named step.
    it via the Forks process below before implementing any step.
 2. **Implement each group**, in table order. For each group:
 
-   a. **If its Model is `strong`, apply Strong-model handoffs (below) before
-      anything else.**
-   b. `BASE=$(<review-package> snapshot)`.
-   c. Read the group's steps in PLAN.md, the item's REQUIREMENTS.md, the
-      Reuse entries and Boundaries, and any tripwires named for these steps.
-      Implement the tasks, staying within the steps' `Files:`.
-   d. **Review as if someone else wrote it.** Build the diff:
+   a. `BASE=$(<review-package> snapshot)`.
+   b. **Implement.** Read the group's steps in PLAN.md, the item's
+      REQUIREMENTS.md, the Reuse entries and Boundaries, and any tripwires
+      named for these steps.
+      - **solo:** implement the tasks yourself, staying within the steps'
+        `Files:`.
+      - **delegate:** follow "Delegating a group" below, then continue at (c)
+        when the sub-agent returns.
+      A group with a `High risk:` step gets a closer read in (c): check the
+      flag's stated reason against the diff explicitly.
+   c. **Review as if someone else wrote it.** Build the diff:
       `<review-package> diff $BASE <abs-path>/items/NN-<slug>/review/<gid>-diff.md <each path in the group's Files:>`.
       Any file flagged outside `Files:` is a Boundaries question — settle it
       before continuing. Then **read the diff file**, not your memory of what
@@ -98,11 +111,13 @@ when reviewing the named step.
       for a `Done when (review):`, confirm the diff shows what it names.
       Re-run each `All sites:` command and account for every hit — changed,
       or excluded for a stated reason.
-   e. Anywhere you departed from the plan is a divergence: settle it with the
-      Forks process (log it) rather than leaving it implicit.
-   f. Tick the group's step tasks in PLAN.md and log a DONE entry naming the
-      group. If a fix is needed, make it and redo (d) — at most 2 rounds per
-      group, then it's a failure.
+   d. Anywhere the result departed from the plan is a divergence: settle it
+      with the Forks process (log it) rather than leaving it implicit.
+   e. Tick the group's step tasks in PLAN.md and log a DONE entry naming the
+      group (and, in delegate mode, the model the sub-agent ran on). If a fix
+      is needed, make it (in delegate mode, you may send the sub-agent's
+      findings back to a fresh sub-agent or fix small ones yourself) and redo
+      (c) — at most 2 rounds per group, then it's a failure.
 3. **Review the whole item against REQUIREMENTS.md.** Once every group has
    landed, go through each Validated Requirement by ID (`R1`, `R2`, …) —
    starting from the steps whose `Serves:` cites it — and find where the
@@ -111,7 +126,7 @@ when reviewing the named step.
    result to what the plan was for. Some gaps only show once every group is
    in — a behaviour wired into one of two parallel renderers passes each
    group's review and every gate. A requirement with no answer in the change
-   is a gap: if the diff departed from the plan, fix it (back in step 2d); if
+   is a gap: if the diff departed from the plan, fix it (back in step 2c); if
    the diff followed the plan and the plan fell short, handle it as a fork.
 4. **Run the item's Testing & Verification gate.** Checks under the plan's
    `## Human verification` are not part of the gate — don't run them or block
@@ -132,33 +147,26 @@ when reviewing the named step.
 7. **Tick the item** in ROADMAP.md and log an ITEM-DONE entry with the commit
    hash(es).
 
-## Strong-model handoffs
+## Delegating a group (delegate mode only)
 
-A group marked `strong` was flagged by the planner as hard to get right and
-hard to notice when wrong. The user chooses the model for each session, so you
-cannot switch yourself — you stop and hand over. This is a normal pause, not a
-failure: no FAILURE.md.
+Spawn **one sub-agent per group**, never per step (cold starts and lost
+context) and never per item (nothing reviewable in between). Run groups
+sequentially unless the plan marks two as independent *and* touching disjoint
+`Files:` — parallel groups would corrupt each group's diff snapshot.
 
-**Before implementing a `strong` group**, check two things: the last
-EXECUTION-LOG.md entry, and whether the prompt that started this session said
-you are the strong-model session for that group.
-
-- **Not the strong session** (the usual case): append a HANDOFF entry naming
-  the group and why it was flagged — unless the log's last entry is already
-  that HANDOFF, in which case don't duplicate it. Then stop and tell the user
-  to start a fresh session on a strong model with this prompt, filled in with
-  the real path and group id:
-
-  ```
-  Read <abs-path>/EXECUTE.md in full. You are the strong-model session for group <gid>: implement and review only that group (section 2 of "Per item"), tick its steps, log DONE, then stop. Do not continue to later groups, run the item gate, or commit.
-  ```
-
-  Then they switch back to the worker model and re-run the pointer prompt to
-  resume.
-- **The strong session** (prompt names this group, last log entry is its
-  HANDOFF): implement and review the group exactly as in step 2, log DONE, and
-  **stop**. Don't run the gate, commit, or touch later groups — the worker
-  session continues from the ticked steps.
+- **Model:** the sub-agent runs on your own model. Use a lighter model only
+  when the group's Risk is `light` in the table above. Never go lighter for a
+  group with a `High risk:` step or one that produces a contract.
+- **The brief is self-contained** — the sub-agent has none of your context.
+  Include: the group's steps copied from PLAN.md (tasks, `Files:`, `Done
+  when:`, `All sites:`), the item's Goal and Boundaries, the Reuse entries the
+  steps need, any tripwires and `High risk:` reasons for these steps, and the
+  rules: touch only the listed `Files:`, don't commit, don't tick checkboxes,
+  don't edit ROADMAP/CONTRACTS/PLAN/log files, and report back what changed,
+  what each `Done when:` printed, and any divergence from the plan.
+- **You still review.** The sub-agent's report is a claim, not evidence:
+  build the diff and run the checks in step 2(c) yourself. A divergence the
+  sub-agent reports goes through the Forks process like any other.
 
 ## Forks — decide, log, patch
 
@@ -197,7 +205,8 @@ Ask-first/Never boundary or invalidate the item's Goal, or state you can't
 reconcile (e.g. a dirty tree at a fresh start). You do not guess your way past
 a failure and you do not keep retrying — you gather the facts, write them
 down, and stop. Getting the roadmap moving again is the user's call, made
-after they've read what you wrote.
+after they've read what you wrote: they either have you resolve it in this
+session, or clear and re-plan.
 
 1. **Gather the facts** before writing anything: the actual gate/error output
    (not a paraphrase), which steps were attempted and their outcomes, what
@@ -212,7 +221,8 @@ after they've read what you wrote.
    > Halted: <ISO 8601 timestamp>
 
    ## What was attempted
-   Steps implemented and their outcomes, and which model ran them.
+   Steps implemented and their outcomes, the mode (solo/delegate), and which
+   model ran them (in delegate mode, which sub-agent model).
 
    ## What failed
    The actual gate/error output or the boundary/Goal that would have been
@@ -220,39 +230,68 @@ after they've read what you wrote.
 
    ## Root-cause theory
    Your best current theory: a wrong assumption in the plan, a transient issue
-   worth re-checking, missing context, a genuine plan gap, or a step that
-   needed a stronger model than the worker. Say which, and why you believe it.
+   worth re-checking, missing context, a genuine plan gap, or a step harder
+   than the model running it could handle. Say which, and why you believe it.
 
    ## Working-tree state
    Output of `git status --porcelain` and a summary of any uncommitted diff,
    so the re-plan knows what it's building on top of.
 
-   ## Recommendation for re-plan
-   What you'd point the re-plan at first — not a decision, a pointer. If the
-   cause looks like model capability, say which step the re-plan should flag
-   `Needs strong model`.
+   ## Recommendation
+   Which path you'd suggest — *resolve here* (a local fix that leaves the
+   plan, contracts and Boundaries intact) or *re-plan* (the plan itself is
+   wrong or the fix crosses a contract/Boundary) — and what to point it at
+   first. A pointer, not a decision. If the cause looks like model capability,
+   say which step the re-plan should flag `High risk:`.
    ```
 
 3. **Append a HALT-FAILURE entry** to EXECUTION-LOG.md referencing the file.
 4. **Tell the user plainly**, in your final message: which item halted, the
-   one-line reason, and that re-starting requires them to review FAILURE.md
-   and explicitly ask to re-plan that item (`references/replan-phase.md`) —
-   you do not resume or re-plan on your own initiative.
+   one-line reason, and the two ways forward — **resolve here** (say so and
+   I'll propose a fix) or **clear and re-plan** (`/clear`, then ask to re-plan
+   item <n>) — with your recommendation. You do not pick one on your own.
 5. Stop. Do not touch later items, do not keep attempting fixes, and do not
    revert the working tree unless leaving it as-is would itself violate a
    Boundary — if you do revert, say so in FAILURE.md.
+
+## Resolve in session (only when the user asks for it)
+
+Triggered only by the user explicitly choosing "resolve here" (or equivalent)
+after reading FAILURE.md — a bare "keep going" is not enough. This path is for
+failures whose fix is local: the plan, CONTRACTS.md and Boundaries stay
+intact. If, while diagnosing, you find the fix would change the plan, a
+contract, or cross an Ask-first/Never boundary, stop and say so: that is a
+re-plan, not a resolve.
+
+1. **Diagnose against the facts in FAILURE.md,** treating its root-cause
+   theory as a hypothesis — re-run the failing check, read the real output,
+   and check `git status` against FAILURE.md's working-tree section.
+2. **Propose the fix** in plain text: what changes, why it addresses the
+   cause, what you expect the failing check to print afterwards, and how
+   you'd tell if it was wrong. Then **wait for the user's approval.**
+3. **Apply it,** re-run the failing gate/check, and read the output. If it
+   still fails, do not iterate on your own: update FAILURE.md with the new
+   facts and the new theory, and return to the user (resolve again, or
+   re-plan). At most one resolve round per user approval.
+4. **On success:** append a RESOLVED entry to EXECUTION-LOG.md (what failed,
+   the fix, why it was safe to do without re-planning), delete that item's
+   `FAILURE.md`, then continue the item from where it halted — step 2 for the
+   affected group if its review hadn't completed, otherwise the next
+   unfinished step of "Per item". The fix is part of the item's commit, not
+   a separate one, unless the item's `## Commits` says otherwise.
 
 ## Finish
 
 When every item is checked: run the roadmap's final overall gate if one is
 named, write a summary EXECUTION-LOG.md entry (items completed, commits made,
-forks decided, contracts patched, handoffs), and report to the user.
+forks decided, contracts patched, failures resolved), and report to the user.
 List every `## Human verification` check from the completed items' plans, and
 any gate approximation a plan flagged as partial, explicitly as **outstanding**
 — the user is the only one who can close them.
 
-Because you reviewed your own work, suggest an independent check: a fresh
-session on a strong model that reviews the run's commits against each item's
+Because you reviewed your own work (in solo mode) or only your sub-agents' (in
+delegate mode), suggest an independent check: a fresh session, ideally on a
+different or stronger model, that reviews the run's commits against each item's
 REQUIREMENTS.md and the rulings in EXECUTION-LOG.md. Give them this prompt,
 with real paths filled in:
 
@@ -267,8 +306,8 @@ outside this protocol regardless of how the run went.
 ## EXECUTION-LOG.md entry format
 
 ```
-## <ISO 8601 timestamp> — item <n> group <gid>|step <k> — DONE|FORK|PATCH|HANDOFF|HALT-FAILURE|RE-PLAN|ITEM-DONE
-<2-5 lines: what happened, and for FORK/PATCH/HANDOFF/HALT-FAILURE/RE-PLAN, why.
+## <ISO 8601 timestamp> — item <n> group <gid>|step <k> — DONE|FORK|PATCH|HALT-FAILURE|RESOLVED|RE-PLAN|ITEM-DONE
+<2-5 lines: what happened, and for FORK/PATCH/HALT-FAILURE/RESOLVED/RE-PLAN, why.
 FORK entries end with their `Ruling:` line.>
 ```
 ````

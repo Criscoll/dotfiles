@@ -4,10 +4,11 @@ The point of Plan is to turn every item's approved requirements into a
 technical design durable enough for a fresh **executor** session to
 execute hands-off — implementing steps in review groups, checking its own
 diffs, and committing per item without further human involvement until it
-halts, reaches a strong-model handoff, or finishes.
+halts on a failure or finishes.
 
 Read `references/model-selection.md` before starting — you decide which steps,
-if any, get the `Needs strong model` flag.
+if any, get the `High risk:` flag, and you ask the user at the gate whether the
+run is `solo` or `delegate`.
 
 1. **Re-read `ROADMAP.md`, `CONTRACTS.md`, and every `items/NN-<slug>/REQUIREMENTS.md`
    from disk.** Resolve any Open Questions left in a REQUIREMENTS.md before
@@ -82,13 +83,13 @@ Skills or extensions the executor must explicitly invoke:
 Self-contained briefs the executor can implement and review on its own. Size
 each step so it can be executed from the brief alone, without needing to ask
 anything beyond a fork. (The executor reviews steps in groups — consecutive
-steps sharing a model and code surface — per the Groups section of EXECUTE.md,
+steps sharing a code surface — per the Groups section of EXECUTE.md,
 so keep each step individually reviewable too.)
 
 ### Step k — <title>
 - [ ] <task>
 - [ ] <task>
-Needs strong model: <why a worker model would get this wrong without anything failing>   (omit unless it applies — see references/model-selection.md)
+High risk: <why a plausible implementation would be wrong without anything failing>   (omit unless it applies — see references/model-selection.md)
 Serves: <R-IDs from this item's REQUIREMENTS.md, e.g. R1, R3>   (omit for [quick] items)
 Files: <exact paths this step may touch>
 All sites: <command that enumerates every place this change must land>   (only when there's more than one)
@@ -202,10 +203,9 @@ Do NOT paste entire files — just the skeleton and signatures needed to write t
    - when two items edit the same file, the plans agree on which runs first
      and that the second's steps still apply after the first's edits;
    - every step across every plan has a `Done when:`, and every
-     `Needs strong model:` flag has a reason that meets the bar in
-     `references/model-selection.md` — flags are rare, each one costs the user
-     a manual handoff. Where dependency order allows, flagged steps are
-     contiguous, ideally at an item boundary;
+     `High risk:` flag has a reason that meets the bar in
+     `references/model-selection.md` — flags are for steps that are hard to get
+     right and hard to notice when wrong, not for big or tedious ones;
    - every `R<n>` in each item's REQUIREMENTS.md is cited by at least one
      step's `Serves:`, and no step cites an ID that doesn't exist — an
      uncited requirement is planned work that nobody will do;
@@ -234,11 +234,15 @@ Do NOT paste entire files — just the skeleton and signatures needed to write t
    - **Collapse Key Decisions** in every PLAN.md: drop the Option A/B menu,
      keep what was chosen, briefly why, and what was considered-and-rejected
      with the reason.
+   - **Ask which execution mode** with `AskUserQuestion`, recommending one
+     per `references/model-selection.md`: `solo` (executor implements
+     everything itself) or `delegate` (executor spawns one sub-agent per group
+     and reviews each diff). Write the answer into EXECUTE.md's `Mode:` line.
    - **Form groups and write them into EXECUTE.md** as a table: item, group
-     id, step range, model (`worker`, or `strong` for steps flagged
-     `Needs strong model`), code surface. A group is a run of consecutive
-     steps sharing a model and a surface; `worker` and `strong` steps are never
-     grouped together. A group never spans a commit boundary. Give a
+     id, step range, risk (`normal`, or `high` if any step is flagged
+     `High risk:`; in delegate mode you may mark a plainly mechanical,
+     unflagged, contract-free group `light`), code surface. A group is a run of
+     consecutive steps sharing a surface. A group never spans a commit boundary. Give a
      contract-producing step its own group, or pair it only with the one step
      it is tightly coupled to. Group boundaries are a judgment call, not a
      mechanical partition — where the cut is genuinely ambiguous, prefer the
@@ -259,9 +263,9 @@ Do NOT paste entire files — just the skeleton and signatures needed to write t
      — the executor runs in a session that never loaded this skill, so
      `$CLAUDE_SKILL_DIR` won't be set there.
    - Tell the user plainly that EXECUTE.md is the executor's whole
-     protocol — it implements, reviews, gates, commits, and logs without
-     further prompting, only stopping to write a failure report and halt, to
-     hand a `strong` group to a stronger model, or when finished.
+     protocol — it implements (or delegates), reviews, gates, commits, and
+     logs end to end without further prompting, only stopping to write a
+     failure report and halt, or when finished. There are no model switches.
    - Hand over the pointer prompt as a **fenced code block** (never a `>`
      blockquote — it copies clean):
 
@@ -269,10 +273,10 @@ Do NOT paste entire files — just the skeleton and signatures needed to write t
      Read <abs-path>/EXECUTE.md in full, then follow its instructions exactly. Do not start until you've read the whole file.
      ```
 
-   - **Tell the user which model to run it on:** a capable worker model, in a
-     fresh session (`/clear` first) — it implements every step not flagged
-     `Needs strong model` and reviews its own diffs against plans it didn't
-     write. If any group is `strong`, name them (item, group, why) so the user
-     knows where the executor will stop and ask for a stronger model; the
-     handoff prompt comes from EXECUTE.md at that point. If none are flagged,
-     say so — the run won't need a model switch.
+   - **Tell the user which model to run it on:** the most capable model they
+     are willing to run the whole roadmap on, in a fresh session (`/clear`
+     first) — it runs end to end on that one model in the chosen mode. Name the
+     chosen mode, and list any `High risk:` steps (item, step, why) so they
+     know where review will be closest. If a failure halts the run, they can
+     resolve it in that session or `/clear` and re-plan; either way the same
+     pointer prompt resumes it.

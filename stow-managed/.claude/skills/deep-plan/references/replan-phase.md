@@ -2,7 +2,11 @@
 
 Triggered explicitly — never automatically. When the executor (see
 `execute-template.md`) hits a failure, it documents and halts;
-it never re-plans itself. Getting the roadmap moving again is a deliberate,
+it never re-plans itself. The user has two recoveries: **resolve in the same
+session** (the executor's "Resolve in session" — for local fixes that leave the
+plan, contracts and Boundaries intact), or **this phase** (clear and re-plan —
+for a wrong plan, or any fix that changes a contract or Boundary). This file
+covers the second. Getting the roadmap moving again is a deliberate,
 user-initiated step: they read the item's `FAILURE.md`, decide it's worth
 pursuing, and explicitly ask to re-plan that item. This phase is what runs
 when `$ARGUMENTS` names that — e.g. "replan item 3", "re-plan item 3: the
@@ -64,6 +68,13 @@ retry logic assumed the API was idempotent and it isn't".
      changed to address it); the history stays in `EXECUTION-LOG.md` instead.
    - Append a `RE-PLAN` entry to `EXECUTION-LOG.md` summarizing what changed
      in item N, what (if anything) was patched downstream, and why.
-   - Tell the user plainly:
+   - Tell the user plainly, and hand the pointer prompt back as a fenced code
+     block (never a `>` blockquote) so they can copy it:
 
-     > Item <n> re-planned. Run `/clear` to start a fresh session, then read `<path>/EXECUTE.md` again — the executor will see the cleared FAILURE.md and resume from item <n>'s first step under the updated plan.
+     Item <n> re-planned. Run `/clear` to start a fresh session, then paste:
+
+     ```
+     Read <abs-path>/EXECUTE.md in full, then follow its instructions exactly. Do not start until you've read the whole file.
+     ```
+
+     The executor will see the cleared FAILURE.md and resume from item <n>'s first step under the updated plan, in the mode already written in EXECUTE.md. If the re-plan changed groups or tripwires, update EXECUTE.md's groups table and tripwires before handing the prompt back. If this failure was a model-capability problem, add `High risk:` to the step and update the Risk column.
