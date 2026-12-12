@@ -121,7 +121,7 @@ Rules:
 3. Show the user the final file content.
 4. Run the **review checklist** below.
 5. **Pi bridge for project-local skills**: if this is a project-local skill (not under `stow-managed/.claude/skills/`), create or update `<repo>/.pi/settings.json` with the skills bridge. See the [Pi bridge](#pi-bridge-for-project-local-skills) section above.
-6. **Check symlink status**: run `ls -la ~/.claude/skills/<skill-name>` — if the symlink is missing, run `stow -v --simulate -t ~ stow-managed` to preview, then `stow -v -t ~ stow-managed` to apply. Report what was linked (or confirm it was already in place). Only for global skills under `stow-managed/.claude/skills/` — project-scoped skills are picked up automatically and need no stow step.
+6. **Symlink the skill — mandatory for global skills, do not skip or defer to the user.** A skill that exists only in `stow-managed/` is invisible to Claude Code and pi until it is linked into `~/.claude/skills/`, so an unlinked skill silently never loads. Run from the dotfiles repo root (stow resolves paths relative to cwd, and the shell may have reset elsewhere): `cd ~/Repos/dotfiles && ls -la ~/.claude/skills/<skill-name>`. If the link is missing, preview with `stow -v --simulate -t ~ stow-managed`, confirm it only links the new skill, then apply with `stow -v -t ~ stow-managed`. Re-run `ls -la ~/.claude/skills/<skill-name>` to confirm it resolves and `SKILL.md` is readable through it. Report what was linked. Tell the user a new session is needed to see it. Applies to updates too if the skill was never linked. Project-scoped skills need no stow step.
 7. Remind them to `git add` and commit when ready — do not commit automatically.
 
 ## Review checklist (run before declaring done)
@@ -136,7 +136,7 @@ Rules:
 - [ ] If it ships scripts or spawns subagents: `references/quality-scripts-subagents.md` rules applied (declared deps, no voodoo constants, inlined subagent context).
 - [ ] If it drives a noisy CLI or API: wrapper scripts exist for the common read paths so agents don't re-derive parsing each session (token-efficiency wrapper pattern — see `references/quality-scripts-subagents.md`). Skill-specific scripts live in the skill directory alongside `SKILL.md`; scripts shared across multiple skills go in `~/bin/agent_scripts/`.
 - [ ] If it runs a script requiring root: a narrowly-scoped `NOPASSWD` sudoers rule is set up per `references/privileged-scripts.md`, not a blanket grant, and it's been verified with `sudo -n` (not plain `sudo`).
-- [ ] Symlink verified via `ls -la` (global skills only).
+- [ ] Symlink created and verified via `ls -la ~/.claude/skills/<skill-name>` (global skills only) — this is not optional; don't declare done without it.
 - [ ] For project-local skills: `.pi/settings.json` created/updated with `"../.claude/skills"` bridge.
 
 ## Load Reference Files When Relevant
