@@ -75,11 +75,6 @@ Current guard directories:
 - `~/.pi/agent/agents/` — pi agent definitions (none tracked currently; the `scout` extension defines its profiles in code) + machine-specific agents (local only)
 - `~/.local/share/watchers/` — watch-alerts watcher code (`watcher.py` + public `config.json`, tracked); `config.local.json` (private values, deep-merged over `config.json`), `state.json` and `.lock` are local-only and gitignored. Each `<name>/` subdir should also pre-exist on a new machine (`mkdir -p`), or stow folds it into a symlink and runtime files land in the repo. The repo is public: never commit coordinates, addresses or other personal values — put them in `config.local.json`.
 
-### Apps That Don't Follow Symlinks
-
-Some apps refuse to read config files that are symlinks (returning EACCES). Known cases:
-- **redshift** — `~/.config/redshift.conf` must be a real file. Add it to `.stow-local-ignore` and keep a copy at that path directly.
-
 ### Per-Machine Exclusions (`.stow-local-ignore`)
 
 Read-only machines that don't need all tools (e.g. a Mac without mail tools) can drop a `.stow-local-ignore` file in `stow-managed/` to exclude paths from being stowed. Stow reads this file automatically and skips matching entries.

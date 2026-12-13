@@ -21,8 +21,7 @@ dotfiles/
 │   │   ├── nvim/        # Neovim (Lua + lazy.nvim)
 │   │   ├── helix/       # Helix editor
 │   │   ├── alacritty/   # Alacritty terminal
-│   │   ├── msmtp/       # SMTP config
-│   │   └── redshift.conf
+│   │   └── msmtp/       # SMTP config
 │   ├── bin/             # Personal binaries (fzf, magick, alacritty)
 │   ├── Scripts/         # Automation scripts (sync, backup, cloud)
 │   ├── .claude/         # Claude Code global config (CLAUDE.md, design docs, settings.json)
@@ -177,10 +176,6 @@ VS Code settings are in `vscode/` but are **not** stow-managed. Copy them manual
 ```bash
 cp vscode/settings.json ~/.config/Code/User/settings.json
 ```
-
-### Redshift
-
-Config is at `.config/redshift.conf` (stow-managed). Adjust the latitude/longitude values in that file to match your location.
 
 ---
 
