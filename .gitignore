@@ -44,3 +44,6 @@ stow-managed/.local/share/watchers/*/state.json.tmp
 stow-managed/.local/share/watchers/*/history.jsonl
 stow-managed/.local/share/watchers/*/.lock
 stow-managed/.local/share/watchers/*/ratings.jsonl
+
+# Per-machine darktable skill facts — never commit
+stow-managed/.claude/skills/darktable/local.md
