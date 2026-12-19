@@ -1,0 +1,126 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["mcp==2.3.0"]
+# ///
+"""Call the household-ledger MCP server from the shell (read-only).
+
+Usage (callable from any directory):
+  ledger-mcp schema
+  ledger-mcp query "SELECT ..." [--json]
+
+Output of `query` is flat: a header line, then one row per line, fields separated by " | ".
+Prints "No results found." (exit 0) for an empty result; exits 1 on a server or connection
+error and 2 on a usage error.
+
+Server URL resolution order:
+  1. $LEDGER_MCP_URL (e.g. set in ~/.zshrc.local)
+  2. Local container (http://127.0.0.1:8765/mcp) when reachable
+  3. Tailscale MagicDNS lookup for `sploomvps` on port 8443 (`tailscale status --json`)
+"""
+
+import asyncio
+import json
+import os
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+
+from mcp import Client
+
+LOCAL_URL = "http://127.0.0.1:8765/mcp"
+TAILNET_HOST = "sploomvps"
+TAILNET_PORT = 8443
+
+
+def _tailnet_url() -> str | None:
+    try:
+        raw = subprocess.check_output(
+            ["tailscale", "status", "--json"],
+            stderr=subprocess.DEVNULL,
+            timeout=5,
+        )
+        data = json.loads(raw)
+    except (OSError, subprocess.SubprocessError, json.JSONDecodeError):
+        return None
+
+    candidates = [data.get("Self")] + list((data.get("Peer") or {}).values())
+    for node in candidates:
+        if not isinstance(node, dict):
+            continue
+        if (node.get("HostName") or "").lower() == TAILNET_HOST:
+            dns = (node.get("DNSName") or "").rstrip(".")
+            if dns:
+                return f"https://{dns}:{TAILNET_PORT}/mcp"
+    return None
+
+
+def server_url() -> str:
+    if url := os.environ.get("LEDGER_MCP_URL"):
+        return url
+    try:
+        urllib.request.urlopen(LOCAL_URL, timeout=1)
+    except urllib.error.HTTPError:
+        return LOCAL_URL  # any HTTP reply (a bare GET gets 4xx) means the server is up
+    except OSError:
+        pass
+    else:
+        return LOCAL_URL
+
+    if url := _tailnet_url():
+        return url
+    raise RuntimeError(
+        "No reachable household-ledger MCP server: local container is down, "
+        "LEDGER_MCP_URL is unset, and `tailscale status --json` did not resolve "
+        f"{TAILNET_HOST!r}."
+    )
+
+
+def cell(value: object) -> str:
+    return "" if value is None else str(value).replace("\n", " ")
+
+
+async def run(argv: list[str]) -> int:
+    as_json = "--json" in argv
+    args = [a for a in argv if a != "--json"]
+    if args[:1] == ["schema"] and len(args) == 1:
+        tool, payload = "describe_schema", {}
+    elif args[:1] == ["query"] and len(args) == 2:
+        tool, payload = "query", {"sql": args[1]}
+    else:
+        print(__doc__, file=sys.stderr)
+        return 2
+
+    async with Client(server_url()) as client:
+        result = await client.call_tool(tool, payload)
+    text = result.content[0].text if result.content else ""
+    if result.is_error:
+        print(f"ERROR: {text}", file=sys.stderr)
+        return 1
+    if tool == "describe_schema" or as_json:
+        print(text)
+        return 0
+
+    data = json.loads(text)
+    if not data["rows"]:
+        print("No results found.")
+        return 0
+    print(" | ".join(data["columns"]))
+    for row in data["rows"]:
+        print(" | ".join(cell(v) for v in row))
+    if data["truncated"]:
+        print("(truncated at the server's 2,000-row cap; narrow the query)", file=sys.stderr)
+    return 0
+
+
+def main() -> int:
+    try:
+        return asyncio.run(run(sys.argv[1:]))
+    except Exception as e:
+        print(f"FAIL: {type(e).__name__}: {e}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
