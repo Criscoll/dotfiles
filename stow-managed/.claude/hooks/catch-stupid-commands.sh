@@ -16,20 +16,35 @@ if ! declare -f hook_log_start >/dev/null 2>&1; then
     hook_log_end()   { :; }
 fi
 
-hook_log_start "catch-stupid-commands" "PreToolUse"
-
 input=$(cat)
-command=$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2>/dev/null)
+ag_cmd=$(printf '%s' "$input" | jq -r '.toolCall.args.CommandLine // empty' 2>/dev/null)
+if [ -n "$ag_cmd" ]; then
+    HARNESS="antigravity"
+    command="$ag_cmd"
+else
+    HARNESS="claude-code"
+    command=$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2>/dev/null)
+fi
+
+hook_log_start "catch-stupid-commands" "PreToolUse" "$HARNESS"
 
 [ -z "$command" ] && exit 0
 
 deny() {
     hook_log_end "denied" "$1" 0
-    jq -n --arg reason "$1" \
-        '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":$reason}}'
+    if [ "$HARNESS" = "antigravity" ]; then
+        jq -n --arg reason "$1" '{"decision":"deny","reason":$reason}'
+    else
+        jq -n --arg reason "$1" \
+            '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":$reason}}'
+    fi
     exit 0
 }
 
 suggestion=$(~/bin/agent_scripts/check-inefficient-command.sh "$command")
-[ -z "$suggestion" ] && { hook_log_end "passed" "" 0; exit 0; }
+if [ -z "$suggestion" ]; then
+    hook_log_end "passed" "" 0
+    [ "$HARNESS" = "antigravity" ] && printf '{"decision":"allow"}\n'
+    exit 0
+fi
 deny "$suggestion"

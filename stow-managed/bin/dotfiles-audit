@@ -198,6 +198,7 @@ for d in \
   ~/.claude/agents \
   ~/.claude/skills \
   ~/.claude/hooks \
+  ~/.gemini/config \
   ~/.pi/agent/extensions \
   ~/.pi/agent/agents \
   ~/.local/share/watchers

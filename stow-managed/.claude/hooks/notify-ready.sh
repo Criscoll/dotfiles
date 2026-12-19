@@ -9,11 +9,23 @@ if ! command -v hook_log_start >/dev/null 2>&1; then
     hook_log_end()   { :; }
 fi
 
-hook_log_start "notify-ready" "Notification"
+if [ "$1" = "antigravity" ]; then
+    HARNESS="antigravity"
+    EVENT="Stop"
+    TITLE="Antigravity"
+else
+    HARNESS="claude-code"
+    EVENT="Notification"
+    TITLE="Claude Code"
+fi
+
+hook_log_start "notify-ready" "$EVENT" "$HARNESS"
 
 notify_core="$HOME/.claude/hooks/notify-core.sh"
 if [ -r "$notify_core" ]; then
-    sh "$notify_core" "Claude Code"
+    sh "$notify_core" "$TITLE"
 fi
 
 hook_log_end "notified" "" 0
+[ "$HARNESS" = "antigravity" ] && printf '{"decision":"stop"}\n'
+exit 0

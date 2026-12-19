@@ -1,4 +1,4 @@
-# CLAUDE.md — Dotfiles Repo Context
+# AGENTS.md — Dotfiles Repo Context
 
 ## Purpose
 
@@ -61,7 +61,7 @@ Some directories need to hold a mix of **tracked files** (symlinked from this re
 
 Pre-create these on any new machine before running stow:
 ```bash
-mkdir -p ~/.claude/commands ~/.claude/agents ~/.claude/skills ~/.claude/hooks ~/.pi/agent/extensions ~/.pi/agent/agents ~/.local/share/watchers
+mkdir -p ~/.claude/commands ~/.claude/agents ~/.claude/skills ~/.claude/hooks ~/.gemini/config ~/.pi/agent/extensions ~/.pi/agent/agents ~/.local/share/watchers
 ```
 
 With a real directory in place, stow places individual file symlinks inside it. Local-only skills or agents sit alongside them as untracked regular files — the repo never sees them.
@@ -71,6 +71,7 @@ Current guard directories:
 - `~/.claude/agents/` — global agents (tracked in repo) + machine-specific agents (local only)
 - `~/.claude/commands/` — legacy; skills can be invoked exactly like commands, so prefer `skills/` for anything new
 - `~/.claude/hooks/` — PreToolUse/Notification hook scripts (tracked in repo); no local-only additions expected but must be a real dir so stow links individual files
+- `~/.gemini/config/` — Antigravity global config (`AGENTS.md`, `skills` symlink, `hooks.json` tracked in repo) + machine-local runtime files (`config.json`, `mcp_config.json`, `projects/`)
 - `~/.pi/agent/extensions/` — global pi extensions (tracked in repo) + machine-specific extensions (local only)
 - `~/.pi/agent/agents/` — pi agent definitions (none tracked currently; the `scout` extension defines its profiles in code) + machine-specific agents (local only)
 - `~/.local/share/watchers/` — watch-alerts watcher code (`watcher.py` + public `config.json`, tracked); `config.local.json` (private values, deep-merged over `config.json`), `state.json` and `.lock` are local-only and gitignored. Each `<name>/` subdir should also pre-exist on a new machine (`mkdir -p`), or stow folds it into a symlink and runtime files land in the repo. The repo is public: never commit coordinates, addresses or other personal values — put them in `config.local.json`.
@@ -208,7 +209,7 @@ If in doubt, use a `.local` file (untracked) rather than the shared config. The 
 - **Fuzzy finder**: fzf + ripgrep
 - **Cloud sync**: rclone (Google Drive)
 - **Mail**: mbsync + msmtp + NeoMutt (WIP)
-- **Agentic harnesses**: Claude Code (primary), pi (`~/opt/pi/`)
+- **Agentic harnesses**: Claude Code, Antigravity, pi (`~/opt/pi/`)
 - **Container runtime**: Docker (`/usr/bin/docker`) — used by on-demand agent skills (e.g. web-search/SearXNG)
 
 ## Docker-Backed Agent Skills
@@ -257,7 +258,7 @@ The dividing line: settled → `docs/`; still speculative → `ideas/`.
 
 Detail has been pushed out of this root file to keep it lean; it loads on demand:
 
-- **`stow-managed/bin/CLAUDE.md`** — binary wrappers, agent-only scripts, script dependency management (PEP 723 / Node), and lint enforcement. Loads when editing files under `bin/`.
-- **`stow-managed/.pi/agent/extensions/CLAUDE.md`** — pi extension TUI conventions and hook instrumentation. Loads when editing pi extensions.
+- **`stow-managed/bin/AGENTS.md`** — binary wrappers, agent-only scripts, script dependency management (PEP 723 / Node), and lint enforcement. Loads when editing files under `bin/`.
+- **`stow-managed/.pi/agent/extensions/AGENTS.md`** — pi extension TUI conventions and hook instrumentation. Loads when editing pi extensions.
 - **`docs/hook-analytics-reference.md`** — the unified hook logging/analytics system (JSONL schema, instrumentation steps, `hook-analytics` CLI).
 - **`docs/tailscale-mullvad-routing-2026-06-25.md`** — settled writeup of the Tailscale+Mullvad CGNAT bypass (the two-mark mechanism); implementation lives in `system/`.

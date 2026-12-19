@@ -1,0 +1,48 @@
+{
+  "command-guards": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/hooks/catch-dangerous-commands.sh"
+          },
+          {
+            "type": "command",
+            "command": "bash ~/.claude/hooks/catch-stupid-commands.sh"
+          },
+          {
+            "type": "command",
+            "command": "bash ~/.claude/hooks/gws-guard.sh"
+          },
+          {
+            "type": "command",
+            "command": "bash ~/.claude/hooks/duffel-guard.sh"
+          }
+        ]
+      }
+    ]
+  },
+  "lint-on-edit": {
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/hooks/lint-on-edit.sh"
+          }
+        ]
+      }
+    ]
+  },
+  "notify-ready": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "sh ~/.claude/hooks/notify-ready.sh antigravity"
+      }
+    ]
+  }
+}

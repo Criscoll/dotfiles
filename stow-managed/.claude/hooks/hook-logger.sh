@@ -21,6 +21,7 @@ HOOK_LOG_FILE="$HOME/.local/share/hook-analytics/hooks.jsonl"
 hook_log_start() {
     HOOK_NAME="$1"
     HOOK_EVENT="$2"
+    HOOK_HARNESS="${3:-claude-code}"
     HOOK_START_MS=$(date +%s%3N 2>/dev/null || echo 0)
 }
 
@@ -39,7 +40,7 @@ hook_log_end() {
 
     jq -nc \
         --arg ts "$ts" \
-        --arg harness "claude-code" \
+        --arg harness "${HOOK_HARNESS:-claude-code}" \
         --arg hook "$HOOK_NAME" \
         --arg event "$HOOK_EVENT" \
         --arg outcome "$outcome" \
