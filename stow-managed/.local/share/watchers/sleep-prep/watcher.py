@@ -481,14 +481,18 @@ def check(params):
 
     # Markdown, one paragraph per block: list items and blank lines are what the phone apps
     # render reliably, single newlines inside a paragraph are not.
-    parts = [f"> {tc['advice'].format(bed=hour_label(bed), pre=hour_label(bed - 1))}"]
+    setpoint = params["ac_setpoint"]
+    advice = tc["advice"].format(bed=hour_label(bed), pre=hour_label(bed - 1), setpoint=setpoint["setpoint"])
+    parts = [f"> {advice}"]
     bursts = []
+    # Hottest tiers: both zones on a setpoint, which regulates itself, instead of bedroom bursts.
+    strategy = "setpoint" if tier >= setpoint["from_tier"] else None
     if tier == 0:
         temps = ", ".join(f"{mid:.0f}° at {hour_label(h)}" for h, mid, _ in samples)
         parts.append(f"Outside ({source}): {temps}. Dew point {dew}, wind {wind}.")
         parts.append(f"Load {load:.1f} (heat {heat:.1f} + humidity {humidity:.1f}), tier 0 of {len(edges)}.")
     else:
-        if tier >= 3 and (wanted := ac_bursts(soaked, median_series(by_model, "dew_point_2m"), at, params, tier)):
+        if tier >= 3 and not strategy and (wanted := ac_bursts(soaked, median_series(by_model, "dew_point_2m"), at, params, tier)):
             bursts = fit_timer(wanted, params["ac_bursts"])
             # One list per day: the after-midnight entries go into tomorrow's timer schedule.
             for day, group in groupby(bursts, key=lambda burst: burst[0] // DAY_MINUTES):
@@ -502,6 +506,11 @@ def check(params):
                     f"- {minute_label(start)} cool, {minute_label(start + length)} fan" for start, length in kept
                 )
                 parts.append(f"**AC timer, {when}** ({slots})\n\n{entries}")
+            strategy = "bursts"
+            parts.append(
+                f"**Or:** both zones on a setpoint, as on very hot nights: Cool {setpoint['setpoint']}°, "
+                "fan Low, living-room window cracked, run until you get up. Skip the timer above if you do."
+            )
         outside = "\n".join(f"- {hour_label(h)}: **{mid:.0f}°**{note}" for h, mid, note in samples)
         air = [
             f"Dew point {dew}, wind {wind}",
@@ -543,6 +552,7 @@ def check(params):
         },
         "house_estimate": [round(soaked[at(h)], 2) for h in hours],
         "ac_timer": [[minute_label(start), length] for start, length in bursts],
+        "strategy": strategy,
         "last_night": observed,
     }
     return [
@@ -603,6 +613,8 @@ def review(nights):
         row += f"{min(median):.1f} / " + (f"{min(in_window):.1f}" if in_window else "-")
         lines.append(row)
         lines += [" " * 11 + f"note: {text}" for text in notes.get(night, [])]
+        if r.get("strategy") == "setpoint":
+            lines.append(" " * 11 + "AC: both zones on a setpoint")
         if r["ac_timer"]:
             lines.append(" " * 11 + "AC: " + ", ".join(f"{start} {length}m" for start, length in r["ac_timer"]))
     lines.append("")

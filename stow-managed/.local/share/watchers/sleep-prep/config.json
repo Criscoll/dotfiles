@@ -67,6 +67,10 @@
         "every_min": 90
       }
     },
+    "ac_setpoint": {
+      "setpoint": 25,
+      "from_tier": 4
+    },
     "bom_station": {
       "wmo": "<WMO number>",
       "name": "<station name>"
@@ -110,7 +114,7 @@
       },
       {
         "title": "Sleep prep: VERY HOT, AC tonight",
-        "advice": "**Very hot night.** **Pre-cool the bedroom with the AC from {pre}** (door shut), then run the AC on the **timer below** through the night, with bedroom fan **HIGH** and ducted fan **LOW** in between: fan mode blows in warmer main-room air, so a higher speed drains the cold faster.",
+        "advice": "**Very hot night: cool the whole flat on a setpoint.** From {pre}: both zones open, bedroom door open, AC **Cool {setpoint}°, fan Low**, Follow Me on, bedroom fan on. Crack a **living-room window**, not the balcony door: the outdoor unit's exhaust blows back in there. Run it until you get up: one **Off** event at wake-up in tomorrow's timer schedule, and clear any old burst events, since a 'fan' event ends the cooling.",
         "priority": 4,
         "tags": [
           "fire",
