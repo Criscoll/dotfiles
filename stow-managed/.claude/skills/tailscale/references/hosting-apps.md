@@ -84,7 +84,8 @@ port is free before adding a new app.
 | External port | Backend | App | Notes |
 |---|---|---|---|
 | `:443` | `http://127.0.0.1:8080` | Private web app | Caddy container bound to loopback |
-| `:8443` | `http://127.0.0.1:6767` | Paseo (remote code-harness UI) | See `Project_LLM_Web_App/outline.md` in scribbles for the full deployment checklist |
+| `:8443` | `http://127.0.0.1:8765` | Household ledger MCP server (read-only) | `~/Repos/ledger/deploy/docker-compose.yml` (compose project `ledger`); path `/mcp` |
+| `:8444` | `http://localhost:7456` | (pre-existing; app not recorded here) | Observed in `tailscale serve status` on 2026-12-08 |
 
 ## Adding a new app — checklist
 
