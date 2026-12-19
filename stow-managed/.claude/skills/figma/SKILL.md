@@ -29,6 +29,9 @@ All take a Figma URL (with `?node-id=`; `1-2` is converted to `1:2`). Dir: `~/.c
 
 ## Workflow
 
+Each step below costs Tier 1 quota, which can be a handful of calls per month (see Limits). Run each once and
+cache the output before moving on.
+
 1. `figma-render` the frame and view the PNG — the spec alone misses overall look and hierarchy.
 2. `figma-get` for exact values; grep the raw JSON path for anything trimmed.
 3. `figma-assets` for images and icons the code needs.
@@ -36,6 +39,27 @@ All take a Figma URL (with `?node-id=`; `1-2` is converted to `1:2`). Dir: `~/.c
 
 ## Limits
 
-- REST rate limits are seat-based; 429s auto-wait (capped), otherwise retry later.
+- **Rate limits can make the API a scarce, monthly resource, so budget calls before you start.** Since 2025-11-17
+  (developers.figma.com/docs/rest-api/rate-limits), `figma-get` (file nodes) and `figma-render`/`figma-assets`
+  (images) are **Tier 1**. Limits depend on the token owner's seat *and* the plan the file lives in:
+  - View/Collab seat: up to ~20 calls/month (Figma says it may be lower, e.g. 6, or even 2).
+  - Full/Dev seat on a paid plan: per-minute (10–20/min).
+  - **File in a free Starter plan: ~6 calls/month to that file, whatever token you use** (even a Full seat
+    elsewhere, or the owner's own token), so swapping in the owner's PAT doesn't help for free-plan files.
+  Limits are scoped per user + per plan for PATs; tier 2/3 endpoints (comments, metadata) are per-minute.
+- A 429's `Retry-After` can be days (seen: 398546s ≈ 4.6 days). The script caps its auto-wait at 60s and exits,
+  so don't retry in a loop: the quota won't return within the session. `X-Figma-Rate-Limit-Type: low` on the 429
+  means a View/Collab-class limit; `X-Figma-Plan-Tier` names the file's plan.
+- Endpoints have separate buckets in practice: `figma-render` succeeded right after `figma-get` returned 429, so
+  try the render before concluding the design is unreachable.
+- How to cope when calls are scarce:
+  1. **Cache everything you fetch** into durable storage (not `/tmp`): `figma-get` prints `# raw JSON: <path>`.
+     Copy that JSON, the renders and the assets next to the work. One nodes JSON contains all text, fonts (check
+     `styleOverrideTable`, since per-character fonts hide there), colours and links, so you rarely need a second fetch.
+  2. **Fetch once, when the design is frozen.** If the designer is still iterating, don't spend calls tracking it.
+  3. **Fall back to manual exports**, which are unlimited in the Figma app: the user exports the frame as PNG at 2x,
+     or provides a static `.zip` export of the project. Visual values then come from the image, not the API.
+  4. Batch: one `figma-assets`/render call per frame rather than per node.
+  5. Raising the limit means a Full/Dev seat **and** the file on a paid plan (moving it out of Starter).
 - Variables are Enterprise-only.
 - No Code Connect and no writing to the canvas — those need the Figma MCP, which this skill deliberately avoids.
