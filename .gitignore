@@ -47,3 +47,6 @@ stow-managed/.local/share/watchers/*/ratings.jsonl
 
 # Per-machine darktable skill facts — never commit
 stow-managed/.claude/skills/darktable/local.md
+
+# Stray webcrawl usage-error captures — never commit
+wc*.err
