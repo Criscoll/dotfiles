@@ -69,7 +69,13 @@
     },
     "ac_setpoint": {
       "setpoint": 25,
-      "from_tier": 4
+      "from_tier": 4,
+      "still_muggy": {
+        "from_tier": 3,
+        "max_wind_kmh": 3,
+        "min_dew_point": 16,
+        "advice": "**Still, muggy night: cool the whole flat on a setpoint all night, not bursts.** Why: after today's heat the walls, floor and bed are holding warmth, and after midnight there is almost no breeze (~{wind:.0f} km/h) and the air is muggy (dew point {dew:.0f}°), so nothing carries that heat away. The flat warms back up between AC bursts, and after the last one, even while it cools outside: on 21 Dec the bursts ended at 03:10 and the heat woke you at 05:20. A setpoint keeps pulling the heat out until you get up and stops at {setpoint}°, so it can't overcool. From {pre}: both zones open, bedroom door open, AC **Cool {setpoint}°, fan Low**, Follow Me on, bedroom fan on. Crack a **living-room window**, not the balcony door: the outdoor unit's exhaust blows back in there. Run it until you get up: one **Off** event at wake-up in tomorrow's timer schedule, and clear any old burst events, since a 'fan' event ends the cooling."
+      }
     },
     "bom_station": {
       "wmo": "<WMO number>",

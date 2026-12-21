@@ -483,16 +483,33 @@ def check(params):
     # render reliably, single newlines inside a paragraph are not.
     setpoint = params["ac_setpoint"]
     advice = tc["advice"].format(bed=hour_label(bed), pre=hour_label(bed - 1), setpoint=setpoint["setpoint"])
-    parts = [f"> {advice}"]
     bursts = []
     # Hottest tiers: both zones on a setpoint, which regulates itself, instead of bedroom bursts.
     strategy = "setpoint" if tier >= setpoint["from_tier"] else None
+    # Still, muggy small hours: the house's stored heat has nowhere to go, so it warms back up
+    # between bursts and after the last one, however fast it cools outside. Setpoint all night.
+    dew_points = median_series(by_model, "dew_point_2m")
+    still = setpoint["still_muggy"]
+    late = range(at(LOAD_HOUR), at(SLEEP_TO) + 1)
+    late_wind = max(statistics.fmean(speed[i] for i in late) - params["calm_bump"]["forecast_bias_kmh"], 0.0)
+    late_dew = statistics.fmean(dew_points[i] for i in late)
+    if (
+        not strategy
+        and tier >= still["from_tier"]
+        and late_wind <= still["max_wind_kmh"]
+        and late_dew >= still["min_dew_point"]
+    ):
+        strategy = "setpoint"
+        advice = still["advice"].format(
+            pre=hour_label(bed - 1), setpoint=setpoint["setpoint"], wind=late_wind, dew=late_dew
+        )
+    parts = [f"> {advice}"]
     if tier == 0:
         temps = ", ".join(f"{mid:.0f}° at {hour_label(h)}" for h, mid, _ in samples)
         parts.append(f"Outside ({source}): {temps}. Dew point {dew}, wind {wind}.")
         parts.append(f"Load {load:.1f} (heat {heat:.1f} + humidity {humidity:.1f}), tier 0 of {len(edges)}.")
     else:
-        if tier >= 3 and not strategy and (wanted := ac_bursts(soaked, median_series(by_model, "dew_point_2m"), at, params, tier)):
+        if tier >= 3 and not strategy and (wanted := ac_bursts(soaked, dew_points, at, params, tier)):
             bursts = fit_timer(wanted, params["ac_bursts"])
             # One list per day: the after-midnight entries go into tomorrow's timer schedule.
             for day, group in groupby(bursts, key=lambda burst: burst[0] // DAY_MINUTES):
