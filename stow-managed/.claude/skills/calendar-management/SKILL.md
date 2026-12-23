@@ -1,22 +1,22 @@
 ---
 name: calendar-management
 description: >-
-  Apply calendar task-management conventions — tick/cross completion marks,
-  note prefixes, carry-forward rules, date-bound missed-event handling, and the
-  02_Goals calendar's daily Move the Needle model (the week's goals live in the
-  weekly log, not on the calendar). Auto-invoke
-  BEFORE creating, updating, or reviewing any calendar event, triaging past-due
-  tasks, or working on the goals calendar. Trigger phrases: "calendar", "tick",
-  "cross", "✅", "❌", "carry forward", "event", "calendar-update",
-  "calendar-create", "calendar-list", "mark complete", "update event",
-  "completed task", "due date", "missed", "overdue", "pending task",
-  "reschedule event", "move event", "goals calendar", "move the needle",
-  "set up today's needle", "close out yesterday".
+  Apply calendar conventions — sacred-territory scheduling (fixed commitments,
+  [DEADLINE] hard dates, and [START] tickler triggers only; no flexible to-dos),
+  tick/cross completion marks, note prefixes, and legacy triage rules. The
+  02_Goals calendar (Move the Needle and Goals for the Week) is retired; daily
+  and weekly goals live only in the scribbles weekly log. Auto-invoke BEFORE
+  creating, updating, or reviewing any calendar event, or triaging past-due
+  events. Trigger phrases: "calendar", "tick", "cross", "✅", "❌", "carry
+  forward", "event", "calendar-update", "calendar-create", "calendar-list",
+  "mark complete", "update event", "completed task", "due date", "missed",
+  "overdue", "pending task", "reschedule event", "move event", "deadline
+  trigger", "tickler".
 ---
 
 # Calendar Management Conventions
 
-This skill implements the established calendar-triage conventions. All operations go through the wrapper scripts in `~/bin/agent_scripts/`. Direct `gws-cli` calls are blocked by the guard hook.
+This skill implements the established calendar-triage conventions. All operations go through the wrapper scripts in `~/bin/agent_scripts/`. Direct `gws-cli` calls are blocked by the guard hook. Before changing these conventions, check the shared Planning Principles & Guardrails in the `planner` skill.
 
 Read both reference files before doing any calendar work:
 
@@ -30,13 +30,22 @@ Also read the checklist reference for operational steps:
 cat "${CLAUDE_SKILL_DIR}/references/operations.md"
 ```
 
-Load **only when the `02_Goals` calendar is in scope** (the user asks to set up the day's focus, close out a day, etc.) — it is otherwise out of scope, see below:
-
-```bash
-cat "${CLAUDE_SKILL_DIR}/references/goals-calendar.md"
-```
+`02_Goals` is retired (both `Goals for the Week` and `Move the Needle` — see
+`references/goals-calendar.md` only if reading historical records).
 
 ## Conventions
+
+### 0. Sacred territory — what belongs on the calendar
+
+The calendar is **sacred territory**: only items tied to a real date belong on it. Do not add flexible to-dos, wishes, or multi-step task chains to the calendar — those live in `02_Workbench/` outlines and `00_Weekly_Logs/`.
+
+Only three event types should be created going forward:
+
+1. **Fixed commitments** — appointments, flights, trips, reservations, calls.
+2. **Hard external deadlines** — all-day events prefixed `[DEADLINE]` (e.g. `[DEADLINE] Da Lat full-refund cutoff`).
+3. **Tickler / wake-up triggers** — all-day events prefixed `[START]` or `[CHECK]` on the earliest date you need to wake up and act or chase someone (e.g. `[START] Book removalist for mid-Apr pickup`, `[CHECK] Nudge HR if visa not filed`).
+
+When a project's anchor date shifts, only these milestone/trigger events move — never a chain of daily tasks.
 
 ### 1. Completion marks (summary suffix)
 
@@ -74,9 +83,9 @@ These events are fixed calendar anchors, not tasks. They must never receive a ti
 
 Only update **specific instances** (the event ID with a `_YYYYMMDD` suffix) if needed. Never modify the recurring master. If an instance of a recurring event needs a note, add it to the description rather than the summary.
 
-### 4. Carry-forward rules
+### 4. Carry-forward rules (legacy triage)
 
-When you encounter a past-due event that is still pending (no ✅, no ❌):
+Going forward, flexible tasks should not be placed on the calendar (see Sacred territory above). When triaging older past-due events that are still pending (no ✅, no ❌):
 
 1. **Classify the event:**
    - **Date-bound** — tied to a specific date/time that can't move (flight, reservation, appointment, fixed booking). Mark with `❌` — it's missed.
@@ -143,7 +152,7 @@ The names are display labels the user has renamed before, so match calendars by 
 **Not in triage scope** (skip these entirely):
 - `partner@example.com` — Sam's personal calendar, shared with this account
 - The joint partner calendar — not for solo triage
-- `02_Goals` — a goal-tracking calendar with its own model and procedures. **Excluded from the routine triage sweep.** Only work on it when the user explicitly asks (populate today's focus, close out a day). When they do, load `references/goals-calendar.md` first.
+- `02_Goals` — **retired** (both `Goals for the Week` and `Move the Needle` are retired; daily and weekly goals live exclusively in `00_Weekly_Logs/`). Never populate, normalize, roll over, or write to it. Read past instances only if the user explicitly asks for history (`references/goals-calendar.md`).
 
 The `--calendar <id>` flag is accepted by `calendar-list`, `calendar-get`, `calendar-create`, and `calendar-update`.
 

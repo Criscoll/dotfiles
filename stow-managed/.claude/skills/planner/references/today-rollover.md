@@ -1,8 +1,8 @@
 # Today Rollover
 
 Closes out a finished day's `# Today` section and sets up the next one. Runs
-when the heading's date differs from today's date (Melbourne time, from the
-command in `SKILL.md`), when a new week file is being created, or when the user
+when the heading's date differs from today's date (Melbourne time, from
+`scripts/snapshot`), when a new week file is being created, or when the user
 asks to start the day. A stale Today is the only way old entries get lost or
 silently carried, so this is the checkpoint.
 
@@ -51,11 +51,12 @@ they agree.
 ## 4. Write the fresh Today
 
 Replace the whole `# Today` section in the current week's file: new heading with
-today's date, carried entries first (unticked), then any new ones. Populate new
-entries with the Today pattern in `askuserquestion-population.md`, and check each
-against the outcome test in `SKILL.md` — specific enough to start, loosely tied
-to a weekly goal. An empty Today under a correct heading is acceptable if the
-user would rather fill it in themselves.
+today's date (`today_heading` from `scripts/snapshot`), carried entries first
+(unticked), then any new ones. Populate new entries with the Today pattern in
+`askuserquestion-population.md`, and check each against the outcome test in
+`SKILL.md` — specific enough to start, loosely tied to a weekly goal. An empty
+Today under a correct heading is acceptable if the user would rather fill it in
+themselves.
 
 The fold in step 2 is the record, so within a week the old entries do not stay
 in the file.

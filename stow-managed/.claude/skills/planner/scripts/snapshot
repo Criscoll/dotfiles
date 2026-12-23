@@ -3,20 +3,15 @@
 # requires-python = ">=3.10"
 # dependencies = []
 # ///
-"""Read-only snapshot of the weekly log, daily Move the Needle and active task outlines for /goals.
+"""Read-only snapshot of the weekly log and active task outlines for planner.
 
 Prints plain-text `=== SECTION ===` blocks: Melbourne dates, log status, the focus week's log
-(plus any log created ahead of the current week), the relevant Move the Needle descriptions as
-raw HTML, then the active outline paths and backlog names. It never writes a file or calls
-calendar-update. Exits 1 if any needle fetch failed; everything else still prints. The weekly
-`Goals for the Week` calendar series is retired and never fetched.
+(plus any log created ahead of the current week), then the active outline paths and backlog
+names. Purely local; never writes a file or calls any calendar API (02_Goals is retired).
 """
 
-import os
 import re
-import subprocess
 import sys
-from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -26,29 +21,9 @@ WORKBENCH = SCRIBBLES / "02_Workbench"
 LOG_DIR = WORKBENCH / "00_Weekly_Logs"
 ACTIVE_DIR = WORKBENCH / "03_Active"
 BACKLOG_DIR = WORKBENCH / "02_Backlog"
-CALENDAR_GET = Path.home() / "bin" / "agent_scripts" / "calendar-get"
-ENV_FILE = Path.home() / ".config" / "agent-scripts" / "env"
 
-
-def private_value(name):
-    """Calendar/event IDs are private: read them from the environment or the untracked env file."""
-    if os.environ.get(name):
-        return os.environ[name]
-    if ENV_FILE.is_file():
-        for line in ENV_FILE.read_text().splitlines():
-            m = re.match(rf"\s*(?:export\s+)?{name}=(.*)$", line)
-            if m:
-                return m.group(1).strip().strip("'\"")
-    sys.exit(f"snapshot: {name} is not set (environment or {ENV_FILE})")
-
-
-GOALS_CALENDAR = private_value("GOALS_CALENDAR_ID")
-NEEDLE_MASTER = private_value("NEEDLE_MASTER_ID")  # Move the Needle; daily instances
 WEEK_FILE_RE = re.compile(r"^(\d{4})-W(\d{2})\.md$")
 TODAY_HEADING_RE = re.compile(r"^# Today \((.+?)\)\s*$", re.MULTILINE)
-# One calendar-get is a single API call (seconds, longer on a uvx cold start); this bounds a
-# hung request without cutting off a slow one.
-FETCH_TIMEOUT_SEC = 60
 
 
 def week_id(key):
@@ -57,10 +32,6 @@ def week_id(key):
 
 def monday(key):
     return date.fromisocalendar(key[0], key[1], 1)
-
-
-def needle_instance(day):
-    return f"{NEEDLE_MASTER}_{day:%Y%m%d}"
 
 
 def week_files():
@@ -89,17 +60,6 @@ def today_status(path, key, today):
     return f"{relation} (heading {heading}, today {today:%a %b %d})", day
 
 
-def fetch(event_id):
-    cmd = [str(CALENDAR_GET), "--full", "--calendar", GOALS_CALENDAR, event_id]
-    try:
-        r = subprocess.run(cmd, check=False, capture_output=True, text=True, timeout=FETCH_TIMEOUT_SEC)
-    except subprocess.TimeoutExpired:
-        return False, f"calendar-get timed out after {FETCH_TIMEOUT_SEC}s"
-    if r.returncode != 0:
-        return False, r.stderr.strip() or f"calendar-get exited {r.returncode}"
-    return True, r.stdout.rstrip()
-
-
 def rel(path):
     return path.relative_to(SCRIBBLES)
 
@@ -117,19 +77,10 @@ def main():
 
     if focus is None:
         week = "NO_LOGS"
-        today_line, today_day = "MISSING", None
+        today_line = "MISSING"
     else:
         week = "CURRENT" if focus == cur else f"EXPIRED (latest {week_id(focus)}, current {week_id(cur)})"
-        today_line, today_day = today_status(files[focus], focus, t)
-    stale_day = today_day if today_line.startswith("STALE") else None
-
-    roles = {}
-    if stale_day:
-        roles[needle_instance(stale_day)] = f"stale Today {stale_day:%a %b %d}"
-    roles[needle_instance(t)] = f"today {t:%a %b %d}"
-
-    with ThreadPoolExecutor(max_workers=len(roles)) as pool:
-        results = dict(zip(roles, pool.map(fetch, roles)))
+        today_line, _ = today_status(files[focus], focus, t)
 
     cur_file = LOG_DIR / f"{week_id(cur)}.md"
     print("=== DATES ===")
@@ -137,7 +88,6 @@ def main():
     print(f"iso_week: {week_id(cur)}")
     print(f"week_heading: # {week_id(cur)} ({mon:%b %d} – {sun:%b %d})")
     print(f"today_heading: # Today ({t:%a %b %d})")
-    print(f"needle_instance: {needle_instance(t)}")
     print()
     print("=== LOG STATUS ===")
     print(f"log_dir: {LOG_DIR}")
@@ -156,14 +106,6 @@ def main():
         print(f"=== LOG: {rel(path)} ({role}) ===")
         print(path.read_text().rstrip())
 
-    failed = False
-    for event_id, role in roles.items():
-        ok, out = results[event_id]
-        failed |= not ok
-        print()
-        print(f"=== NEEDLE: {role} | {event_id} ===")
-        print(out if ok else f"FETCH FAILED: {out}")
-
     active = sorted(
         rel(p) for p in ACTIVE_DIR.rglob("outline.md")
         if "02_Archived" not in p.relative_to(ACTIVE_DIR).parts
@@ -176,7 +118,7 @@ def main():
     print(f"=== TASKS: backlog entries ({len(backlog)}) ===")
     print("\n".join(backlog))
 
-    sys.exit(1 if failed else 0)
+    sys.exit(0)
 
 
 if __name__ == "__main__":

@@ -16,6 +16,7 @@ disable-model-invocation: false
 The workbench root is at `~/Repos/scribbles/02_Workbench/`.
 
 Apply these rules whenever you create, edit, or move tasks inside `02_Workbench/`.
+Before changing these conventions, check the shared Planning Principles & Guardrails in the `planner` skill.
 
 ---
 
@@ -223,7 +224,7 @@ without touching it. Instead, use two zero-upkeep signals when triaging `03_Acti
    Oldest-first ordering surfaces the stalest tasks — no per-file maintenance, no drift.
 
 2. **Weekly-log cross-check (human-facing).** The weekly logs (`00_Weekly_Logs/`,
-   per the `log-management` skill) already link tasks worked each week. Rule of thumb:
+   per the `planner` skill) already link tasks worked each week. Rule of thumb:
    a task in `03_Active/` that is absent from the last N weekly logs is a stall
    candidate — either action it or move it back to `02_Backlog/`.
 

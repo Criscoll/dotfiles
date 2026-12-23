@@ -2,17 +2,15 @@
 
 Full procedure for detecting an expired week, archiving old years, closing out
 the old week's goals, and creating the new week's file. Runs whenever the
-current week's log doesn't exist yet.
+current week's log doesn't exist yet (`week: EXPIRED` or `NO_LOGS` from
+`scripts/snapshot`). If `week: NO_LOGS`, skip steps 1–4 and start at step 5.
 
 ## 1. Detect expiry
 
-Resolve the current ISO week with the Melbourne-time command in `SKILL.md`
-(never `date.today()` — on a UTC box it picks the wrong week on Monday morning).
-
-List `00_Weekly_Logs/*.md` (excluding `capture.md`). Filenames sort
-lexicographically in chronological order, so the last one is the latest existing
-week. If it equals the current ISO week, nothing to do. If it's behind, that
-file is the "expiring" week and rollover proceeds.
+Run `~/.claude/skills/planner/scripts/snapshot` to resolve the current ISO week
+in Melbourne time (never `date.today()` — on a UTC box it picks the wrong week
+on Monday morning). If `week: CURRENT`, nothing to do. If `EXPIRED`, the
+snapshot's `focus_file` is the expiring week and rollover proceeds.
 
 ## 2. Year archival (only when the year changes)
 
@@ -33,10 +31,10 @@ relative path still holds.
 
 ## 3. Close out the expiring week
 
-First, resolve the expiring file's stale `# Today` section: run the steps in
+First, resolve the expiring file's stale `# Today` section: run steps 1–3 of
 `today-rollover.md` against that file, so the final day is folded into *that
 week's* `# Progress`. Unticked Today entries still need a carry/drop decision —
-the carried ones land in the new week's Today (step 6).
+the carried ones land in the new week's Today (step 7).
 
 Then read the expiring file's `# Weekly Goals`. Files written before the
 Today/Weekly Goals structure have `# Outline` instead: treat its **top-level
@@ -71,39 +69,41 @@ below).
 
 ### Reflect on the carried goals
 
-The weekly log is the only record of the week's goals, so this is where drift gets exposed.
-Each goal decided **Still relevant** also gets one reflection line, written into the
-*expiring* file's `# Progress`:
+The weekly log is the only record of the week's goals, so this is where drift
+gets exposed. Each goal decided **Still relevant** also gets one reflection
+line, written into the *expiring* file's `# Progress`:
 
 ```markdown
 Reflection — <Task Name> (carried Nx): <sentence>
 ```
 
-- **The sentence answers "what tangible thing exists now that didn't a week ago?"** — a
-  message sent, a booking made, a decision written into the outline. "Spent time on it" and
-  "looked into options" are not reflections; they are the fake-productivity pattern. If
-  nothing tangible exists, write `Nothing tangible.` That is an honest answer, and the count
-  beside it is what makes a stall visible.
-- **Draw the sentence from** the ticked success lines, the Progress lines and what changed
-  in the outline. Propose all of them in one batch for the user to confirm or correct, rather
-  than asking each cold.
-- **N is derived, not maintained**: the number of consecutive weekly logs, ending with the
-  expiring one, whose `# Weekly Goals` link this task. Use the link path after `03_Active/`:
+- **The sentence answers "what tangible thing exists now that didn't a week
+  ago?"** — a message sent, a booking made, a decision written into the outline.
+  "Spent time on it" and "looked into options" are not reflections; they are the
+  fake-productivity pattern. If nothing tangible exists, write `Nothing
+  tangible.` That is an honest answer, and the count beside it is what makes a
+  stall visible.
+- **Draw the sentence from** the ticked success lines, the Progress lines and
+  what changed in the outline. Propose all of them in one batch for the user to
+  confirm or correct, rather than asking each cold.
+- **N is derived, not maintained**: the number of consecutive weekly logs,
+  ending with the expiring one, whose `# Weekly Goals` link this task. Use the
+  link path after `03_Active/`:
 
   ```bash
   rg -l -F '<Task_Dir>/outline.md' ~/Repos/scribbles/02_Workbench/00_Weekly_Logs \
     --glob '*-W*.md' | sed 's|.*/||' | sort -r
   ```
 
-  Count the unbroken run of ISO weeks from the expiring week backwards; a gap ends it. Year
-  folders such as `2025/` are searched too. Quote N when you ask the Still relevant
-  question, so a long carry is visible while the user decides.
-- **Logs only reach back so far**, so a goal that predates them is undercounted. If the user
-  says the real figure is higher, use theirs.
-- Goals decided Done untracked, No longer a priority or Outgrew the log entry get no
-  reflection: nothing is carried, so there is no drift to expose.
+  Count the unbroken run of ISO weeks from the expiring week backwards; a gap
+  ends it. Year folders such as `2025/` are searched too. Quote N when you ask
+  the Still relevant question, so a long carry is visible while the user decides.
+- **Logs only reach back so far**, so a goal that predates them is undercounted.
+  If the user says the real figure is higher, use theirs.
+- Goals decided Done untracked, No longer a priority or Outgrew the log entry
+  get no reflection: nothing is carried, so there is no drift to expose.
 
-## 4. Check task links
+## 4. Check task links (and overlap audit during `check`)
 
 For each task-linked goal being carried, resolve the link target:
 
@@ -116,15 +116,43 @@ For each task-linked goal being carried, resolve the link target:
 
 The old week's file is never edited to fix links (historical snapshot).
 
-## 5. Pick the new week's goals
+**Overlap audit (`check` mode only):** If this rollover is running inside
+`/planner check`, run the overlap audit (`cross-task.md`) now before picking new
+goals so folds and merges settle before new goals link to tasks. Skip this
+during a targeted request (since it reads every outline) and suggest
+`/planner overlap` in the close instead.
+
+## 5. 4-week lookahead and Waiting For check
+
+Before picking new goals, surface what is coming beyond next week so deadlines
+never sneak up:
+
+1. **Scan the next 4 weeks on the calendar**
+   (`calendar-list --from <today> --to <today+28d>`) across Primary and
+   `01_Important` for `[DEADLINE]`, `[START]` / `[CHECK]` triggers, trips, and
+   fixed commitments. Flag anything whose window opens within the next 2 weeks
+   as a candidate for `# Weekly Goals`.
+2. **Review `# Waiting For`** from the expiring week (plus any external
+   blockers in active outlines — e.g. awaiting HR, celebrant, agent, family).
+   Anything past or approaching its follow-up date becomes a chase action for
+   this week's goals or Today; still-open items carry into the new week's
+   `# Waiting For`.
+
+If calendar auth fails or isn't available, say so in one line and continue from
+the active outlines.
+
+## 6. Pick the new week's goals
 
 Run the round-based `AskUserQuestion` pattern in
-`askuserquestion-population.md` for any new goals beyond what's carried: discover
-active tasks, ask which are goals this week, then fix each one's success lines.
-Check every success line and general-goal text against the outcome test in
-`SKILL.md` before writing it.
+`askuserquestion-population.md` for any new goals beyond what's carried:
+discover active tasks (aim to keep `03_Active/` capped at ~3–5 concurrent
+tracks), ask which are goals this week, then fix each one's success lines. Check
+every success line and general-goal text against the outcome test in `SKILL.md`
+before writing it.
 
-## 6. Create the new week file
+## 7. Create the new week file
+
+Use `week_heading` and `today_heading` from `scripts/snapshot`:
 
 ```markdown
 # <ISO-year>-W<ISO-week> (<Mon date> – <Sun date>)
@@ -137,16 +165,20 @@ Check every success line and general-goal text against the outcome test in
 
 <carried and new goals, each with its success lines per SKILL.md>
 
+# Waiting For
+
+<active external blockers with follow-up dates; omit section if empty>
+
 # Progress
 
 ```
 
-Use the command in `SKILL.md` for the headings. Offer to populate Today using
-the Today pattern in `askuserquestion-population.md`; an empty Today under a
-correct heading is fine if the user wants to fill it later. Leave `# Progress`
-empty — it is the new week's scratch space, not a summary of the closed week.
+Offer to populate Today using the Today pattern in
+`askuserquestion-population.md`; an empty Today under a correct heading is fine
+if the user wants to fill it later. Leave `# Progress` empty — it is the new
+week's scratch space, not a summary of the closed week.
 
-## 7. Triage capture.md
+## 8. Triage capture.md
 
 This runs as part of creating the new week file, so unresolved capture items get
 a deliberate checkpoint exactly when priorities are being reset anyway. For each

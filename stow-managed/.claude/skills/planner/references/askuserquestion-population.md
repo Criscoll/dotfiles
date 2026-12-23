@@ -7,9 +7,8 @@ after round of small choices beats one big open-ended prompt: recognising and
 picking from candidates is much faster than recalling and typing from scratch.
 This was validated in practice as fast and low-effort for the user.
 
-The log is independent of the 02_Goals calendar. Don't read it for candidates
-unless the user asks (e.g. "use my recent needles as a reference"); then treat
-its entries as candidate wording and still run them through the steps below.
+The weekly log is the single source of truth for weekly goals and `# Today`
+(the `02_Goals` calendar is retired).
 
 ## Part A — Weekly Goals
 
@@ -113,7 +112,7 @@ each task's `outline.md`.
 ## When this applies
 
 - **First-ever population** of a new/empty week file (Parts A and B).
-- **Weekly rollover** (`weekly-rollover.md` steps 3 and 5) — Part A for new goals
+- **Weekly rollover** (`weekly-rollover.md` steps 3 and 6) — Part A for new goals
   and refreshed success lines, Part B for the new week's first Today.
 - **New day** (`today-rollover.md` step 4) — Part B only.
 - **Mid-week additions** — when the user asks to add something and there's more
