@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["crawl4ai==0.9.3"]
+# dependencies = ["crawl4ai==0.9.3", "playwright==1.66.1"]
 # ///
 import asyncio
 import argparse
@@ -23,23 +23,23 @@ def _ensure_playwright_browsers():
     import sys
     from pathlib import Path
 
-    playwright_cache = Path.home() / ".cache" / "ms-playwright"
-    installed = playwright_cache.exists() and any(
-        (d / "INSTALLATION_COMPLETE").exists()
-        for d in playwright_cache.iterdir()
-        if d.is_dir() and d.name.startswith("chromium_headless_shell")
-    )
+    # Each Playwright release launches one exact browser build, so ask it which paths it needs.
+    install_cmd = [sys.executable, "-m", "playwright", "install", "chromium"]
+    dry_run = subprocess.run([*install_cmd, "--dry-run"], capture_output=True, text=True)
+    locations = [
+        Path(line.split(":", 1)[1].strip())
+        for line in dry_run.stdout.splitlines()
+        if line.strip().startswith("Install location:")
+    ]
+    installed = bool(locations) and all((d / "INSTALLATION_COMPLETE").exists() for d in locations)
     if installed:
         return
 
-    print("webcrawl: Playwright browsers not found — running one-time setup...", file=sys.stderr)
-    result = subprocess.run(
-        [sys.executable, "-m", "playwright", "install", "chromium"],
-        capture_output=False,
-    )
+    print("webcrawl: required Playwright browser build not found — installing...", file=sys.stderr)
+    result = subprocess.run(install_cmd, stdout=sys.stderr)
     if result.returncode != 0:
         print(
-            "webcrawl: browser setup failed. Run manually: uvx crawl4ai-setup",
+            f"webcrawl: browser setup failed. Run manually: {' '.join(install_cmd)}",
             file=sys.stderr,
         )
         sys.exit(1)

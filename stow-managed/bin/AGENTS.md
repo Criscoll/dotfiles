@@ -96,10 +96,7 @@ curl -fsSL https://bun.sh/install | BUN_INSTALL="$HOME/opt/bun" bash
 ```
 All Python scripts under `bin/` and `agent_scripts/` follow this pattern.
 
-**One-time post-install for `webcrawl`:** `crawl4ai` depends on Playwright browsers, which install system-wide outside uv's cache. After a fresh machine setup, run once:
-```bash
-uvx crawl4ai-setup
-```
+**Browsers for `webcrawl`:** `crawl4ai` depends on Playwright browsers, which install outside uv's cache in a directory shared with other projects. Each Playwright release needs one exact browser build, so `webcrawl` pins `playwright` and installs the matching build itself when it is missing. Bump the `crawl4ai` and `playwright` pins together.
 
 ### Node scripts — `package.json` in the script directory
 

@@ -317,12 +317,24 @@ fi
 
 # ── 9. Agent Script Dependencies ─────────────────────────────────────────────
 section "Agent Script Dependencies"
-# Playwright chromium (required by webcrawl; script auto-installs on first run)
-_playwright_cache="$HOME/.cache/ms-playwright"
-if compgen -G "$_playwright_cache/chromium-*" > /dev/null 2>&1; then
-  pass "Playwright chromium browsers installed"
+# Playwright chromium (required by webcrawl; script auto-installs on first run).
+# Each Playwright release needs one exact browser build, so check the paths reported for webcrawl's pin.
+_pw_version=$(sed -n 's/^# dependencies = .*"playwright==\([^"]*\)".*/\1/p' "$HOME/bin/webcrawl" 2>/dev/null)
+_pw_install="uvx --from playwright==$_pw_version playwright install chromium"
+_pw_locations=""
+[[ -n "$_pw_version" ]] && _pw_locations=$($_pw_install --dry-run 2>/dev/null | sed -n 's/^ *Install location: *//p')
+if [[ -z "$_pw_locations" ]]; then
+  warn "Playwright chromium: could not determine the build webcrawl needs (uvx, network, or ~/bin/webcrawl pin missing)"
 else
-  warn "Playwright chromium browsers absent — webcrawl will auto-install on first use (~30s), or run: uvx crawl4ai-setup"
+  _pw_missing=""
+  while IFS= read -r _pw_dir; do
+    [[ -e "$_pw_dir/INSTALLATION_COMPLETE" ]] || _pw_missing="$_pw_missing ${_pw_dir##*/}"
+  done <<< "$_pw_locations"
+  if [[ -z "$_pw_missing" ]]; then
+    pass "Playwright chromium build for webcrawl installed (playwright $_pw_version)"
+  else
+    warn "Playwright browser build missing for webcrawl:$_pw_missing — auto-installs on first use, or run: $_pw_install"
+  fi
 fi
 
 # ── 10. Optional / WIP Tools ─────────────────────────────────────────────────
