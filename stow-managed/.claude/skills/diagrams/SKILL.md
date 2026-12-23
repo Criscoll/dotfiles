@@ -44,7 +44,19 @@ diagram type well.
 
 If the user names a tool, use it.
 
-## 3. Write the source
+## 3. Design, then write the source
+
+Before writing code, decide the **single question** the diagram answers and its
+**zoom level** (Context, Container, Component, Deployment, or runtime flow).
+Keep only what answers that question — under about 15–20 nodes per view — and
+split large systems into multiple diagrams rather than one dense canvas. When a
+topic needs both static structure and runtime request order, produce a pair
+(`d2` architecture + `mermaid` sequence) instead of cramming both into one view.
+
+For architecture, system, infra, or multi-component diagrams, read
+`references/design-principles.md` before drafting. Read the syntax reference
+for the chosen tool too; both languages have traps that fail at parse time (see
+the references section).
 
 Put sources in `./diagrams/` under the current working directory (create it if
 needed), named for the content: `diagrams/auth-flow.mmd`,
@@ -52,12 +64,6 @@ needed), named for the content: `diagrams/auth-flow.mmd`,
 files inside the workspace, and keeping source next to its renders makes
 re-editing obvious. If a file with that name exists, you're editing that
 diagram, so read it first rather than overwriting it.
-
-Read the syntax reference for the tool before writing; both languages have
-traps that fail at parse time (see the references section).
-
-Keep diagrams readable: under about 15–20 nodes per view, short labels, and
-split big systems into several diagrams rather than one dense one.
 
 ## 4. Render, then look at it
 
@@ -71,8 +77,13 @@ paths. On a syntax error it prints the renderer's message with line numbers
 and exits non-zero: fix the source and re-run until it renders.
 
 Then **Read the PNG** with the Read tool. This does two jobs:
-- You check it. A diagram that parses can still be wrong: overlapping labels,
-  a missing edge, unreadable layout. Fix and re-render before showing it.
+- You review it against the checklist below — a diagram that parses can still
+  be unreadable or misleading. Fix and re-render before showing it:
+  1. **Scope & title:** clear title/scope, single abstraction level, stands alone without prose.
+  2. **Arrows:** directional (avoid ambiguous `<->`), labelled with specific verbs (+ protocol across process boundaries).
+  3. **Visual semantics:** shapes/colours/line styles map 1:1 to meaning (no decorative styling; legend included if >2 styles).
+  4. **Layout:** consistent reading direction, minimal edge crossings, no overlapping or clipped labels.
+  5. **Boundaries:** nothing placed inside a container/network it doesn't actually live in.
 - In Paseo, the Read tool-call row gets an "open file" button that opens the
   image in the file pane. That's the user's one-tap preview (chat messages
   can't display local images).
@@ -99,5 +110,6 @@ Read these with `cat "$CLAUDE_SKILL_DIR/references/<file>"` before writing
 source in that language. Don't write from memory; the references hold the
 syntax gotchas that cost render-fix loops.
 
+- **references/design-principles.md** — load when: designing a new architecture, system, infra, or multi-component diagram (skip for trivial <5-node sketches or syntax-only edits).
 - **references/d2.md** — load when: writing or editing a `.d2` file.
 - **references/mermaid.md** — load when: writing or editing a `.mmd` file or a mermaid code fence.
