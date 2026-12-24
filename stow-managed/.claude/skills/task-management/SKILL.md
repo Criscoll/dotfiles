@@ -16,7 +16,7 @@ disable-model-invocation: false
 The workbench root is at `~/Repos/scribbles/02_Workbench/`.
 
 Apply these rules whenever you create, edit, or move tasks inside `02_Workbench/`.
-Before changing these conventions, check the shared Planning Principles & Guardrails in the `planner` skill.
+Before changing these conventions, check `planner/references/planning-principles.md` (Planning Philosophy, System Guardrails, and Modification Litmus Test).
 
 ---
 

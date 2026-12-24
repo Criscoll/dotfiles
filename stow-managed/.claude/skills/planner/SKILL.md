@@ -25,39 +25,44 @@ calendar copy to keep in sync.
 
 ---
 
-## Planning Principles & Guardrails
+## Planning Philosophy & System Guardrails
 
-These principles govern how the planning system works and how `planner`,
-`task-management`, and `calendar-management` should evolve. Check any proposed
-change to these skills against them before adding complexity.
+Check proposed plans and any future edits to `planner`, `task-management`, or
+`calendar-management` against these. For pitfalls, coaching nudges, and the
+full modification litmus test, load `references/planning-principles.md`.
 
-1. **Clear layer boundaries (zero sync tax).** Each tool owns one job and never
-   duplicates another's state:
-   - **Calendar** (`calendar-management`): *sacred territory* — fixed
-     commitments, hard `[DEADLINE]`s, and `[START]`/`[CHECK]` tickler triggers
-     only. Never flexible to-dos or copies of weekly goals.
-   - **Weekly Log** (`00_Weekly_Logs/`, this skill): *what this week and today
-     are for* — `# Today`, `# Weekly Goals`, `# Waiting For`, `# Progress`.
-     Links to task outlines; never copies their checklists.
-   - **Task Outlines** (`02_Workbench/`, `task-management`): *project brief,
-     step detail, and lifecycle*.
-   - **Inbox** (`capture.md`): *un-triaged scratchpad*, batched at weekly
-     rollover rather than triaged mid-flow.
-2. **Zero-upkeep over manual hygiene.** Derive signals from existing artefacts
-   (e.g. `carried Nx` from weekly logs, staleness from `git log`) rather than
-   adding metadata fields that rot the moment you forget to update them.
-3. **Outcomes over activity.** Every weekly goal and Today item must pass the
-   outcome test — something concrete exists when it's done. Ban vague verbs and
-   fake-productivity reflections.
-4. **No silent drift.** Unfinished items are never silently carried or dropped.
-   Every carry is a deliberate choice with visibility into how long it has
-   carried.
-5. **Recognition over recall.** Prefer structured `AskUserQuestion` candidate
-   selection over asking the user to freehand recall tasks.
-6. **Anti-bloat litmus test.** Before adding a new section, field, check, or
-   ritual to any planning skill, confirm it: (a) introduces no duplicate state,
-   (b) requires no manual metadata upkeep, and (c) saves more cognitive load
-   than the ritual costs. Subtract or simplify before adding.
+**Planning Philosophy (how we plan)**
+- **Cap WIP & prioritise leverage** — ~3–5 active tracks max, 1–3 meaningful
+  outcomes in `# Today`; protect the 1–2 items that make the week a win even if
+  everything else slips.
+- **Zoom to the horizon** — Today = start-without-thinking actions; This week =
+  concrete outcomes; 2–4 weeks = `[DEADLINE]` / `[START]` triggers only;
+  >1 month = milestones in outlines.
+- **Size by past output, leave buffer** — counter the planning fallacy using
+  recent weeks' actual throughput; plan to ~70–80% of real remaining space.
+- **Design for low-capacity weeks** — degrade gracefully with zero catch-up
+  tax; scale `# Today` to real energy, never an idealised template.
+- **Separate deciding from doing (cue hard tasks)** — define the exact first
+  action during planning; for goals carried 2+ weeks or avoided, attach a
+  concrete when/where trigger.
+- **Plans are hypotheses, not contracts** — expect deviation; use short weekly
+  reviews to expose stalls (`carried Nx`), drop stale items, and adjust.
+
+**System Guardrails (how the tooling stays maintainable)**
+- **Clear layer boundaries (zero sync tax)** — Calendar (`calendar-management`:
+  sacred territory — fixed commitments, `[DEADLINE]`s, `[START]`/`[CHECK]`
+  triggers), Weekly Log (`00_Weekly_Logs/`: this week & today), Outlines
+  (`02_Workbench/`: project brief, steps, lifecycle), Inbox (`capture.md`:
+  batched at weekly rollover). Never duplicate state across layers.
+- **Zero-upkeep over manual hygiene** — derive signals (`git log`,
+  `carried Nx`) rather than adding metadata fields that rot.
+- **Outcomes over activity** — every goal and Today item passes the concrete
+  outcome test; ban vague verbs and fake-productivity reflections.
+- **No silent drift & recognition over recall** — never silently carry or drop
+  unfinished items; drive choices via `AskUserQuestion` candidates.
+- **Minimum viable system (anti-bloat test)** — only add a rule/section to fix
+  an observed breakdown, with zero duplicate state, zero manual upkeep, and
+  less ritual cost than the cognitive load it saves. Subtract before adding.
 
 ---
 
@@ -315,3 +320,7 @@ Read these with `cat "$CLAUDE_SKILL_DIR/references/<file>"` (or
 - **references/reconcile.md** — load at `check` step 3.
 - **references/cross-task.md** — load at `check` step 4, during week rollover
   inside `check`, or for `overlap`.
+- **references/planning-principles.md** — load when: modifying or auditing
+  `planner`, `task-management`, or `calendar-management`; a goal has carried 2+
+  weeks or the user is stuck/overwhelmed; or the user asks for planning advice
+  or a system review. Never load for routine ticks or simple Today edits.

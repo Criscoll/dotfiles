@@ -16,7 +16,7 @@ description: >-
 
 # Calendar Management Conventions
 
-This skill implements the established calendar-triage conventions. All operations go through the wrapper scripts in `~/bin/agent_scripts/`. Direct `gws-cli` calls are blocked by the guard hook. Before changing these conventions, check the shared Planning Principles & Guardrails in the `planner` skill.
+This skill implements the established calendar-triage conventions. All operations go through the wrapper scripts in `~/bin/agent_scripts/`. Direct `gws-cli` calls are blocked by the guard hook. Before changing these conventions, check `planner/references/planning-principles.md` (Planning Philosophy, System Guardrails, and Modification Litmus Test).
 
 Read both reference files before doing any calendar work:
 

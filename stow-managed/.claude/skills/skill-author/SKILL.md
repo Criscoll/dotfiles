@@ -78,13 +78,14 @@ The generic craft (concise bodies, degrees of freedom, references one level deep
 
 0. **Evaluate before you document.** Don't write a skill for a problem you imagine. Do the task once without it, notice what you keep explaining, then capture that. After drafting, test it with a fresh session that has only the skill (not the session that wrote it): watch where it misses a step, feed the specific miss back, and revise. Write the 20-query trigger test (see `references/description-and-triggers.md`) before polishing the body, since a skill that never fires is wasted effort.
 
-1. Understand the skill's job in one sentence before writing anything.
-2. Write the prompt as a directive to an executing agent, not as documentation.
-3. Use numbered steps for sequential flows; bullets for parallel work.
-4. Explain *why* a rule exists rather than barking ALWAYS/NEVER — reasoning generalizes to cases the rule didn't anticipate, and the model follows it more reliably.
-5. Match instruction specificity to task fragility — a fragile narrow-bridge step needs an exact command; an open-field decision needs only direction. See `references/instruction-design.md`.
-6. Keep it lean — add detail only where ambiguity would cause real harm. Prefer concrete examples over abstract rules.
-7. Be explicit about high-stakes don'ts (force-push, blanket staging, destructive deletes), with a clause of why.
+1. **State the problem and why the skill exists** at the top of `SKILL.md` in 1–2 sentences — not just what commands it runs, but what failure mode or goal gives it its identity.
+2. **Add Principles & Guardrails for evolving workflow/judgment skills** (e.g. planning, note-taking, tutoring, research): a compact 3–6 bullet block covering core values, explicit non-goals/boundaries, and what future edits must protect so the skill doesn't drift or bloat over time. Offload deeper philosophy, pitfalls, or modification litmus tests to `references/` via progressive disclosure. Skip this block for thin CLI/tool wrappers where the 1-sentence purpose is enough.
+3. Write the prompt as a directive to an executing agent, not as documentation.
+4. Use numbered steps for sequential flows; bullets for parallel work.
+5. Explain *why* a rule exists rather than barking ALWAYS/NEVER — reasoning generalizes to cases the rule didn't anticipate, and the model follows it more reliably.
+6. Match instruction specificity to task fragility — a fragile narrow-bridge step needs an exact command; an open-field decision needs only direction. See `references/instruction-design.md`.
+7. Keep it lean — add detail only where ambiguity would cause real harm. Prefer concrete examples over abstract rules.
+8. Be explicit about high-stakes don'ts (force-push, blanket staging, destructive deletes), with a clause of why.
 
 ## Progressive disclosure — reference files
 
@@ -128,6 +129,7 @@ Rules:
 
 - [ ] Description has all three parts: what + when + trigger phrases (and uses `>-`), and is 1024 characters or fewer (check: `python3 -c 'import re,sys; m=re.search(r"description: >-\n((?:  .*\n)+)",open(sys.argv[1]).read()); print(len(" ".join(l.strip() for l in m.group(1).splitlines())))' <skill>/SKILL.md`); key triggers come first.
 - [ ] Frontmatter uses only portable fields unless a harness-specific one is genuinely needed, and no default-valued fields (`disable-model-invocation: false`).
+- [ ] Top of `SKILL.md` states the problem it solves and why it exists; for opinionated/evolving workflow skills, compact principles & non-goals are included to guide future edits (with deeper rationale in `references/` if needed).
 - [ ] A fresh-session test was run, not just a read-through.
 - [ ] Instructions are reasoned, not rigid — `why` given instead of bare ALWAYS/NEVER.
 - [ ] Degrees of freedom fit the task — exact steps where fragile, direction where open.
