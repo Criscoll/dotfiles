@@ -1,0 +1,17 @@
+{
+  "name": "disk-space",
+  "title": "Low disk space on SploomVPS",
+  "deep_link": null,
+  "topic_suffix": "-disk",
+  "expires": "2099-12-31",
+  "timezone": "UTC",
+  "schedule": "hourly",
+  "jitter_sec": 0,
+  "error_threshold": 3,
+  "heartbeat_hours": 168,
+  "hit_priority": 4,
+  "params": {
+    "path": "/",
+    "min_free_gb": 5
+  }
+}
