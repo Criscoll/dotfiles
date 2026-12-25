@@ -98,6 +98,16 @@ Personal toolchain choices — apply these without being told; don't substitute 
 - **Svelte:** Svelte 5 runes, SvelteKit 2, `pnpm`.
 - **Data:** polars by default; pandas only when a library requires it (convert at the boundary). DuckDB for SQL over CSV/Parquet without loading it.
 
+## Managing Services
+
+Restart or stop a supervised service (systemd unit, etc.) through its supervisor, never through the service's own CLI.
+
+- **Identify the supervisor first.** Check `systemctl --user status <unit>` (or the process's parent/cgroup) before touching anything. A "Supervisor" process, or a unit name, means systemd owns it.
+- **Restart with the supervisor:** `systemctl --user restart <unit>`. The manager does the stop and start itself, outside the unit's cgroup, so it completes even when the restart kills the caller. Confirm afterwards with `systemctl --user is-active <unit>`.
+- **Don't use `<service> daemon restart` / `stop` from the CLI.** It exits 0 after a clean shutdown, and `Restart=on-failure` doesn't restart on a clean exit, so the service stays down. The CLI process that was meant to start the replacement also dies with the unit.
+- **`setsid`, `nohup` and `disown` do not escape the unit's cgroup.** If a detached helper is genuinely needed, use `systemd-run --user --collect <cmd>`.
+- **If you run inside the service you are restarting** (e.g. an agent hosted by the daemon), the restart kills you. Build and verify everything first, say so before triggering it, and give the user the check to run afterwards, because you cannot report the result.
+
 ## What Not to Do
 
 - Don't add features, refactors, or improvements beyond what was asked
