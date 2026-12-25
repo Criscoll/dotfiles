@@ -98,6 +98,19 @@ Personal toolchain choices — apply these without being told; don't substitute 
 - **Svelte:** Svelte 5 runes, SvelteKit 2, `pnpm`.
 - **Data:** polars by default; pandas only when a library requires it (convert at the boundary). DuckDB for SQL over CSV/Parquet without loading it.
 
+## Paseo Worktrees
+
+Applies to any repo when you are running in a Paseo-created worktree (`~/.paseo/worktrees/<id>/<name>/`).
+
+- **Directory name is not the branch name.** Use `git branch --show-current` and `git worktree list`; the first entry of the list is the source checkout.
+- **Check setup finished before diagnosing code.** Paseo runs the repo's `worktree.setup` (usually an install plus a build) in the background. If it was interrupted — a full disk is the usual cause — tools fail with `<tool>: not found` or missing-module errors, `node_modules/.bin` or build output is absent, and the partial install sits there looking plausible. Check `df -h /` and the install state first, then rerun the setup steps by hand. Expect a few GB per worktree for JS repos.
+- **Landing on `main`:** `main` is checked out in the source checkout, so `git checkout main` fails in a worktree. Commit on the worktree branch, `git rebase main`, then from the source checkout confirm the tracked tree is clean and run `git merge --ff-only <branch>`. Untracked files there don't block it. Merge locally; don't push unless asked.
+- **Never `--no-verify`** to get past a failing pre-commit hook. Missing tools usually mean the environment is broken (see above); fix that.
+- **Archive the worktree once it has landed**; it frees the disk.
+- **A change isn't live until it is built where the service runs,** which is usually the source checkout, not the worktree. See "Managing Services" before restarting anything. A restart is often unnecessary: check whether the service reads built assets from disk per request.
+
+Repo-specific build, hook and deploy details live in that repo's own `CLAUDE.md` / docs.
+
 ## Managing Services
 
 Restart or stop a supervised service (systemd unit, etc.) through its supervisor, never through the service's own CLI.
