@@ -76,17 +76,14 @@ It writes `<name>.svg` and `<name>.png` next to the source and prints both
 paths. On a syntax error it prints the renderer's message with line numbers
 and exits non-zero: fix the source and re-run until it renders.
 
-Then **Read the PNG** with the Read tool. This does two jobs:
-- You review it against the checklist below — a diagram that parses can still
-  be unreadable or misleading. Fix and re-render before showing it:
+Then **Read the PNG** with the Read tool and review it against the checklist
+below — a diagram that parses can still be unreadable or misleading. Fix and
+re-render before showing it:
   1. **Scope & title:** clear title/scope, single abstraction level, stands alone without prose.
   2. **Arrows:** directional (avoid ambiguous `<->`), labelled with specific verbs (+ protocol across process boundaries).
   3. **Visual semantics:** shapes/colours/line styles map 1:1 to meaning (no decorative styling; legend included if >2 styles).
   4. **Layout:** consistent reading direction, minimal edge crossings, no overlapping or clipped labels.
   5. **Boundaries:** nothing placed inside a container/network it doesn't actually live in.
-- In Paseo, the Read tool-call row gets an "open file" button that opens the
-  image in the file pane. That's the user's one-tap preview (chat messages
-  can't display local images).
 
 Options:
 - d2 `--layout elk`: if the default (dagre) layout looks tangled, cramped or
@@ -97,12 +94,22 @@ Options:
 
 ## 5. Tell the user
 
-Give the source path and the PNG/SVG paths in one or two lines. Check
-`echo "${PASEO_AGENT_ID:-}"`: if it's non-empty the session is in Paseo, so
-add "tap the open-file button on the Read row above to view it". Outside
-Paseo, the paths are enough. If they
-want it in markdown, paste the mermaid source into a ```mermaid fence, or embed
-the SVG.
+Do both of these in your reply, because you can't tell whether the user is
+reading it somewhere that renders images or in a plain terminal:
+
+1. **Embed the PNG inline** with markdown image syntax, using the path relative
+   to the working directory: `![Auth flow](diagrams/auth-flow.png)`. Paseo
+   chat renders it, and tapping it opens a zoomable viewer. A plain link only
+   opens a file tab, and reading the PNG yourself doesn't show it to the user.
+2. **Print the absolute paths** of the PNG and the source, taken from
+   `realpath`, as inline code so they can be copied from a terminal:
+
+   ```bash
+   realpath diagrams/auth-flow.png diagrams/auth-flow.d2
+   ```
+
+If they want it in markdown of their own, paste the mermaid source into a
+```mermaid fence, or embed the SVG.
 
 ## Load reference files when relevant
 
