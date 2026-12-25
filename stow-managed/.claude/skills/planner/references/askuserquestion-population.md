@@ -7,8 +7,7 @@ after round of small choices beats one big open-ended prompt: recognising and
 picking from candidates is much faster than recalling and typing from scratch.
 This was validated in practice as fast and low-effort for the user.
 
-The weekly log is the single source of truth for weekly goals and `# Today`
-(the `02_Goals` calendar is retired).
+The weekly log is the single source of truth for weekly goals and `# Today`.
 
 ## Part A — Weekly Goals
 

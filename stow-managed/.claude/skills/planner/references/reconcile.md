@@ -45,9 +45,8 @@ what's asked.
    new success line. The log is allowed to be a subset of the outlines, so only
    surface items that affect a goal or carry a deadline this week.
 5. **Link rot.** A task link in the focus week's log returns 404. Fix the
-   relative path using the logic of `references/weekly-rollover.md` step 4:
-   search `03_Active/`, `02_Backlog/` and `04_Archived/` by task name. If the
-   task was archived, ask before treating the goal as live.
+   relative path by searching `03_Active/`, `02_Backlog/` and `04_Archived/` by
+   task name. If the task was archived, ask before treating the goal as live.
 
 The granularity guard turns some completion mismatches into conflicts. Example:
 log `[X] Emails sent to Bank A, Broker B and Lender C…` while the refinance

@@ -7,7 +7,7 @@
 
 Prints plain-text `=== SECTION ===` blocks: Melbourne dates, log status, the focus week's log
 (plus any log created ahead of the current week), then the active outline paths and backlog
-names. Purely local; never writes a file or calls any calendar API (02_Goals is retired).
+names. Purely local; never writes a file or calls any calendar API.
 """
 
 import re

@@ -3,25 +3,35 @@ name: planner
 description: >-
   Manage daily and weekly planning in the scribbles weekly log
   (02_Workbench/00_Weekly_Logs/), capture.md, and reconciliation with workbench
-  task outlines. Auto-invoke BEFORE creating or editing a week log, adding or
-  ticking Today entries or Weekly Goals, checking staleness, rolling over a day
-  or week, triaging capture.md, or reconciling goals with task outlines.
-  Supports explicit modes `/planner check` (full sweep: rollover, reconcile,
-  implication sweep) and `/planner overlap` (cross-task overlap audit).
-  Trigger phrases: "planner", "weekly log", "week log", "00_Weekly_Logs",
-  "capture.md", "weekly goals", "today section", "log today", "success line",
-  "new week", "roll over", "rollover", "week file", "ISO week", "week progress",
-  "carry forward", "waiting for", "reconcile goals", "check goals", "overlap
-  audit".
+  task outlines. Auto-invoke BEFORE creating or editing a week log, deciding
+  what to focus on today or this week, adding or ticking Today entries or Weekly
+  Goals, reviewing stalled goals or overwhelm, rolling over a day or week,
+  triaging capture.md, or reconciling goals with task outlines. Supports
+  explicit modes `/planner check` (full sweep) and `/planner overlap`
+  (cross-task overlap audit). Trigger phrases: "planner", "weekly log", "week
+  log", "00_Weekly_Logs", "capture.md", "weekly goals", "today section", "log
+  today", "what should I focus on", "state of play", "feeling overwhelmed", "get
+  on top of things", "planning system", "success line", "roll over", "rollover",
+  "week file", "ISO week", "carry forward", "waiting for", "reconcile goals",
+  "check goals", "overlap audit".
 ---
 
 # Planner — Daily & Weekly Planning, Logs, and Outline Reconciliation
 
+Life is chaotic and willpower alone doesn't scale. Without systems and rituals,
+two things break: you get ambushed by avoidable deadlines and overwhelm, or you
+stay busy on ad-hoc demands while drifting away from the fundamentals and
+long-term progress that actually elevate your life.
+
+This skill exists to keep you grounded in the right direction day-to-day and
+week-to-week — running execution through lightweight systems rather than
+short-term reaction, surfacing lead times and blockers early, protecting daily
+fundamentals, and steadily moving the needle across life's facets.
+
 The weekly log (`~/Repos/scribbles/02_Workbench/00_Weekly_Logs/`) is the single
 source of truth for `# Today` and `# Weekly Goals`. Task `outline.md` files
 (`02_Workbench/01_Ideas/` → `04_Archived/`, owned by `task-management`) hold
-project detail and steps. The `02_Goals` calendar is retired — there is no
-calendar copy to keep in sync.
+project detail and steps.
 
 ---
 
@@ -32,6 +42,16 @@ Check proposed plans and any future edits to `planner`, `task-management`, or
 full modification litmus test, load `references/planning-principles.md`.
 
 **Planning Philosophy (how we plan)**
+- **Systems & rituals over willpower** — habits and routines compound over
+  years; ad-hoc decisions create stress and drift. When something keeps
+  slipping, fix the system or ritual rather than trying harder with willpower.
+- **Protect fundamentals & continuous progress** — clearing reactive admin
+  isn't progress. Protect daily foundations (sleep, exercise, diet, sustainable
+  work/balance, shared life) and keep genuine forward motion on facets that
+  elevate life long-term.
+- **Front-load lead times & external blockers** — spot third-party
+  dependencies, waiting periods, and lead times early and trigger them *first*,
+  before timelines compress into stressful surprises.
 - **Cap WIP & prioritise leverage** — ~3–5 active tracks max, 1–3 meaningful
   outcomes in `# Today`; protect the 1–2 items that make the week a win even if
   everything else slips.
@@ -296,7 +316,6 @@ Run Setup in full and load `task-management/SKILL.md`.
 
 **Boundaries:**
 - No git in `~/Repos/scribbles` (no fetch, pull, or commit).
-- Never read or write the retired `02_Goals` calendar.
 - Past week logs are historical snapshots — never edit them except during the
   expiring week's close-out (including reflection lines).
 - Write reflection lines only at weekly rollover; mid-week answers are guesses.

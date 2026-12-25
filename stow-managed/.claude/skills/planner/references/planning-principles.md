@@ -37,6 +37,29 @@ planning system itself. Never load it for routine ticks or simple Today edits.
 
 ## 2. Planning Philosophy (How to Plan Effectively)
 
+### Build systems and rituals, not willpower
+- Willpower is finite and unreliable; routines, habits, and proven frameworks
+  shape a life over years of daily repetition.
+- Running life on ad-hoc short-term decisions creates stress, inefficiency, and
+  drift. Whenever something keeps slipping (a recurring chore, life admin, a
+  habit), diagnose the **system gap** rather than vowing to try harder next
+  week.
+
+### Protect daily fundamentals and continuous progress
+- Clearing reactive admin feels busy, but life feels bad when you aren't making
+  genuine progress across the facets that matter.
+- Treat daily foundations (sleep, exercise, diet, sustainable work ethic and
+  balance, shared household life) as load-bearing infrastructure — not things
+  squeezed in after tasks are done. Weekly plans should leave room for both
+  fundamentals and at least one proactive step that moves life forward.
+
+### Front-load lead times and external blockers
+- Most stressful "surprises" are slow-moving dependencies left too late —
+  forms, bookings, third-party approvals, shipping, or someone else's reply.
+- Identify external blockers and lead times early in a project or week and
+  trigger them *first*, so waiting happens in the background rather than under
+  a compressed deadline.
+
 ### Cap WIP & prioritise leverage
 - Keep `03_Active/` to **~3–5 concurrent tracks** and `# Today` to **1–3
   meaningful outcomes** (plus necessary quick admin).
@@ -108,6 +131,15 @@ Apply these lightly — one direct sentence, never lecturing:
 - **User returns after skipped days/weeks feeling behind:** reassure zero
   catch-up tax — fold/close cleanly and pick just 1–2 realistic items for
   today's actual energy.
+- **Week is all reactive admin / firefighting:** note it lightly and ask
+  whether daily fundamentals are holding up and whether one proactive,
+  life-elevating outcome deserves protected space.
+- **Recurring miss or breakdown (e.g. chores, habits, life admin):** frame it
+  as a system/ritual design problem rather than a willpower lapse — ask what
+  trigger, cadence, or lightweight system would make it happen reliably.
+- **Upcoming project/event with third-party dependencies or lead times:**
+  prompt to fire off the external blockers *first* and log them in
+  `# Waiting For` with a follow-up date so they don't ambush the deadline.
 
 ---
 
