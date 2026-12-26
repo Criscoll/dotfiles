@@ -107,8 +107,9 @@ Read these using the Bash tool (`cat "$CLAUDE_SKILL_DIR/references/<file>"`). Do
 
 - **references/roadmap-phase.md** — load when: no `ROADMAP.md` found in the artifact directory, or `$ARGUMENTS` names phase "roadmap"
 - **references/refine-phase.md** — load when: Refine is due, per the phase-detection rules above, or `$ARGUMENTS` names phase "refine"
-- **references/plan-phase.md** (+ `references/model-selection.md`, and `references/execute-template.md` at the gate) — load when: Plan is due, per the phase-detection rules above, or `$ARGUMENTS` names phase "plan"
-- **references/replan-phase.md** (+ `refine-phase.md` and `plan-phase.md`, which its per-item mechanics reuse) — load when: `$ARGUMENTS` names re-planning a specific item, or a `FAILURE.md` is found and the user has just asked to act on it
+- **references/plan-phase.md** (+ `references/model-selection.md`, then `references/plan-overview.md` once the plans are written, and `references/execute-template.md` on approval) — load when: Plan is due, per the phase-detection rules above, or `$ARGUMENTS` names phase "plan"
+- **references/plan-overview.md** — also load when: the user asks for a summary or overview of a plan that already exists
+- **references/replan-phase.md** (+ `refine-phase.md`, `plan-phase.md` and `plan-overview.md`, which its per-item mechanics reuse) — load when: `$ARGUMENTS` names re-planning a specific item, or a `FAILURE.md` is found and the user has just asked to act on it
 
 ---
 
@@ -123,6 +124,7 @@ Read these using the Bash tool (`cat "$CLAUDE_SKILL_DIR/references/<file>"`). Do
 - **Inline `//` annotations are a review channel, not the resolution mechanism.** They're for the user to mark up an artifact after reading it — they don't substitute for asking. The moment you hit an ambiguity, gap, or real decision point while producing any artifact, use `AskUserQuestion` right then, batching questions across items into as few calls as the tool allows. Don't write it into the file as an open item and wait for the user to notice it and annotate — that turns a one-round question into a wasted round-trip. Reserve `//` comments for what the user initiates unprompted: corrections, second thoughts, things you didn't think to ask.
 - **A settled artifact goes straight to the gate — don't manufacture an annotation round.** The annotation cycle exists for when the user *wants* to mark something up; it is not a toll every artifact must pay. If you resolved every ambiguity via `AskUserQuestion` while producing the artifact and nothing is left unknown or `[OPEN]`, say so and offer both paths in the same breath: a review-and-annotate pass if they want changes, or approve as-is and `/clear` + re-invoke to move on.
 - **Re-read the input artifact from disk** at the start of each phase and before each annotation round. The session is fresh and/or the user edited the file; your in-context copy is stale.
+- **A finished plan is presented as an overview, in a fixed structure.** The user approves from the overview rather than from thousands of words of PLAN.md, so it shows every step by commit with the problem each commit solves, the choices they accept, the risky steps, and what they must provide. Follow `references/plan-overview.md`; don't improvise the format.
 - **The "don't implement yet" guard is addressed outward**, to the user, not just to yourself. Say it explicitly at every gate.
 - **The plan handed to Execute carries the decision and its reasoning, not the menu.** Option A/B framing is review scaffolding; collapse it at the gate so the executor reads one chosen path — but keep a short record of what was chosen, why, and what was considered-and-rejected with the reason. The *menu* is context rot once chosen; the *why-not* is signal.
 - **Open decisions block the Execute handoff.** An `[OPEN]` Key Decision at the gate is treated like an unresolved Open Question — surfaced, asked, and never collapsed or handed off until settled.

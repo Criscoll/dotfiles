@@ -59,7 +59,9 @@ retry logic assumed the API was idempotent and it isn't".
    assumption here is exactly the kind of gap that caused the original
    failure.
 
-7. **Run the annotation cycle** on the updated `REQUIREMENTS.md`/`PLAN.md`
+7. **Show the overview** for the re-planned item and any downstream changes,
+   using `plan-overview.md` in this directory ("When to show it again"), then
+   **run the annotation cycle** on the updated `REQUIREMENTS.md`/`PLAN.md`
    (and any patched downstream files) — the same `//` convention as every
    other phase.
 

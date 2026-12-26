@@ -218,6 +218,9 @@ Do NOT paste entire files — just the skeleton and signatures needed to write t
      What We Know;
    - every item has a runnable Testing & Verification gate that a headless
      executor can execute, and a Commits section;
+   - every step is covered by exactly one entry in its item's Commits section,
+     or is stated to commit nothing (e.g. a device check) — a step that no
+     commit covers is work that never lands;
    - no item's Boundaries conflict with another's (e.g. one item's ✅ Always
      contradicts another's 🚫 Never);
    - every External Prerequisite (`P<n>`) in any REQUIREMENTS.md has a probe
@@ -228,7 +231,14 @@ Do NOT paste entire files — just the skeleton and signatures needed to write t
    Fix anything you find in place, in the affected PLAN.md files, and report
    what you fixed and why.
 
-5. **Run the annotation pass** across all PLAN.md files and CONTRACTS.md — same
+5. **Show the plan overview, then run the annotation pass.** First settle any
+   `[OPEN]` decision as described below, so the overview shows a finished plan.
+   Then build it from `references/plan-overview.md` (read it now:
+   `cat "$CLAUDE_SKILL_DIR/references/plan-overview.md"`) and present it in the
+   chat. It is what the user audits before approving, so it replaces any
+   free-form summary and is never skipped, even when nothing is open.
+
+   Run the annotation pass across all PLAN.md files and CONTRACTS.md — same
    `//` convention as elsewhere. Any `[OPEN — needs your decision]` Key
    Decision is not left for annotation — settle it via `AskUserQuestion` right
    here.
