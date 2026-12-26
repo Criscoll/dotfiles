@@ -128,7 +128,8 @@ Before picking new goals, surface what is coming beyond next week so deadlines
 never sneak up:
 
 1. **Scan the next 4 weeks on the calendar**
-   (`calendar-list --from <today> --to <today+28d>`) across Primary and
+   (`calendar-list --from <today> --to <today+28d> --max 250`; the default of 10
+   is used up by daily routine events) across Primary and
    `01_Important` for `[DEADLINE]`, `[START]` / `[CHECK]` triggers, trips, and
    fixed commitments. Flag anything whose window opens within the next 2 weeks
    as a candidate for `# Weekly Goals`.
