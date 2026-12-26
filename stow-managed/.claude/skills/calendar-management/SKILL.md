@@ -44,6 +44,10 @@ Only three event types should be created going forward:
 1. **Fixed commitments** — appointments, flights, trips, reservations, calls.
 2. **Hard external deadlines** — all-day events prefixed `[DEADLINE]` (e.g. `[DEADLINE] Da Lat full-refund cutoff`).
 3. **Tickler / wake-up triggers** — all-day events prefixed `[START]` or `[CHECK]` on the earliest date you need to wake up and act or chase someone (e.g. `[START] Book removalist for mid-Apr pickup`, `[CHECK] Nudge HR if visa not filed`).
+   Each trigger covers exactly one task. Start its description with
+   `Task: <directory name>` (not a path, since paths break when a task changes
+   stage), then at most a line or two on why that date. Steps stay in the
+   outline. If no task exists yet, create one first.
 
 When a project's anchor date shifts, only these milestone/trigger events move — never a chain of daily tasks.
 
