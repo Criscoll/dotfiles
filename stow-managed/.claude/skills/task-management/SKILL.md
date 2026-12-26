@@ -103,8 +103,34 @@ Use `# Outline` (not `# Recursive Outline`) going forward.
 If any section cites sourced research findings inline (e.g. in `# Brief` or
 `# Details`), follow the citation conventions in the `notes` skill.
 
-For tasks with distinct workstreams, split the outline into `## Deep Work` and
-`## Shallow Work`. For long-horizon goals, use `## Phase 1`, `## Phase 2`, etc.
+---
+
+## Prioritising Within an Outline
+
+A flat or topic-grouped list only grows, and the reader has to re-rank all of it
+to find the next action. Once an outline is too long to take in at a glance,
+group `# Outline` by **what has to happen first**, not by topic:
+
+```markdown
+## Done
+## Now
+## Milestone: <outcome> (completed by <date>)
+## Deadline: <what is due> (<date>)
+## Later
+```
+
+- **`Milestone:`** is an outcome we are working towards ("Family bookings
+  finalised"). Add `(completed by <date>)` only when a target date has been set.
+- **`Deadline:`** is a hard external cutoff and always carries its date.
+- Never invent a date. Order the headings by what has to happen first.
+- **`Now`** holds only unblocked actions that serve the nearest milestone, most
+  urgent first. Aim for about 7 or fewer; if everything is in `Now`, nothing has
+  been prioritised.
+- **`Later`** takes anything with no milestone yet.
+- **Re-check `Now` whenever you edit or review the outline**: move finished items
+  to `Done`, drop a finished section's heading, and pull up what is next. A
+  stale `Now` misleads more than a flat list.
+- Short outlines stay flat.
 
 ---
 

@@ -132,7 +132,15 @@ never sneak up:
    `01_Important` for `[DEADLINE]`, `[START]` / `[CHECK]` triggers, trips, and
    fixed commitments. Flag anything whose window opens within the next 2 weeks
    as a candidate for `# Weekly Goals`.
-2. **Review `# Waiting For`** from the expiring week (plus any external
+2. **Scan dated outline headings**, which may not be on the calendar:
+
+   ```bash
+   rg -n '^## (Milestone|Deadline):' ~/Repos/scribbles/02_Workbench/03_Active
+   ```
+
+   Treat any date inside the next 4 weeks, or already passed, like a calendar
+   `[DEADLINE]`.
+3. **Review `# Waiting For`** from the expiring week (plus any external
    blockers in active outlines — e.g. awaiting HR, celebrant, agent, family).
    Anything past or approaching its follow-up date becomes a chase action for
    this week's goals or Today; still-open items carry into the new week's

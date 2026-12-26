@@ -46,7 +46,10 @@ items:
 rg -n '^\s*- \[ \]' <task>/outline.md | rg -v '~'
 ```
 
-Turn the most plausible next outcomes into candidate success lines. Each
+Turn the most plausible next outcomes into candidate success lines. If the
+outline has `## Now`, `## Milestone:` or `## Deadline:` headings (see
+`task-management`), draw from `Now` first, then whichever milestone or deadline
+comes next. Each
 must pass the outcome test in `SKILL.md`: reword vague items ("Research
 flights") into the concrete result ("Flight options sent to Sam with a pick
 requested by Sunday") before offering them. One question per task, up to 4 per

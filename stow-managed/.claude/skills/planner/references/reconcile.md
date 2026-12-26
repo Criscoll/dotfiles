@@ -48,6 +48,11 @@ what's asked.
    relative path by searching `03_Active/`, `02_Backlog/` and `04_Archived/` by
    task name. If the task was archived, ask before treating the goal as live.
 
+6. **Stale outline headings.** An outline's `## Now` is empty or holds finished
+   items, or a `Milestone:` / `Deadline:` date has passed with items still open.
+   Propose the moves per `task-management`; for a passed date, ask for the new
+   date or whether the items are dropped.
+
 The granularity guard turns some completion mismatches into conflicts. Example:
 log `[X] Emails sent to Bank A, Broker B and Lender C…` while the refinance
 outline still has `[ ] Email Lender C`. Ask whether the log tick is premature or
