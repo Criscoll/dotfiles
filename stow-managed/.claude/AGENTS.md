@@ -52,6 +52,7 @@ Every ~10 actions, re-read the original goal. Long threads drift. Re-derive from
 - Skip preamble, filler phrases, and trailing summaries
 - No emojis unless explicitly asked
 - Use `file:line` references when pointing to code
+- When linking to specific lines in a Markdown (`.md`) file, provide **both** a plain file link and a clearly labelled line-anchored link — e.g. `[outline.md](file:///path/outline.md) ([lines 63–64](file:///path/outline.md#L63-L64))` — because `#L...` anchors force Paseo into raw source view and hide the rendered toggle
 - Prefer editing existing files over creating new ones
 
 ## File Search
