@@ -298,6 +298,12 @@ Do NOT paste entire files — just the skeleton and signatures needed to write t
      Read <abs-path>/EXECUTE.md in full, then follow its instructions exactly. Do not start until you've read the whole file.
      ```
 
+     If the roadmap splits execution into stages or machines, name the stage
+     in the prompt (`... Run stage A only.`), use a repo-relative path for a
+     stage on another machine, and write each later stage's prompt into
+     EXECUTE.md at the point where the previous stage stops, so the executor
+     can hand it over.
+
    - **Tell the user which model to run it on:** the most capable model they
      are willing to run the whole roadmap on, in a fresh session (`/clear`
      first) — it runs end to end on that one model in the chosen mode. Name the

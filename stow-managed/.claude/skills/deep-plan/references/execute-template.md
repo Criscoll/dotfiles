@@ -79,8 +79,13 @@ when reviewing the named step.
      script's `FAIL` lines verbatim as a checklist, say the run is blocked
      until they're done, and **stop** — no FAILURE.md, no log entry, no
      workaround, no stubbing or mocking the missing thing, no starting items
-     that don't need it. This is a wait, not a failure. When the user says
-     it's set up, re-run the script; repeat until it passes.
+     that don't need it. This is a wait, not a failure. End the message with
+     this block, then re-run the script when they reply; repeat until it
+     passes:
+
+     ```
+     Prerequisites are ready, re-run preflight for <abs-path>
+     ```
 4. Position = the first unchecked item in ROADMAP.md, then within it the
    first unchecked step in that item's PLAN.md.
 5. Run `git status --porcelain`.
@@ -279,9 +284,21 @@ session, or clear and re-plan.
 
 3. **Append a HALT-FAILURE entry** to EXECUTION-LOG.md referencing the file.
 4. **Tell the user plainly**, in your final message: which item halted, the
-   one-line reason, and the two ways forward — **resolve here** (say so and
-   I'll propose a fix) or **clear and re-plan** (`/clear`, then ask to re-plan
-   item <n>) — with your recommendation. You do not pick one on your own.
+   one-line reason, and the two ways forward with your recommendation. You do
+   not pick one on your own. Give both as copy-paste blocks with the real item
+   number and path filled in:
+
+   Resolve here, in this session (I'll propose a fix first):
+
+   ```
+   Resolve item <n> here: propose a fix for <abs-path>/items/NN-<slug>/FAILURE.md
+   ```
+
+   Or re-plan: run `/clear`, then paste:
+
+   ```
+   /deep-plan replan item <n> in <abs-path>
+   ```
 5. Stop. Do not touch later items, do not keep attempting fixes, and do not
    revert the working tree unless leaving it as-is would itself violate a
    Boundary — if you do revert, say so in FAILURE.md.
@@ -331,7 +348,13 @@ with real paths filled in:
 Read <abs-path>/ROADMAP.md, CONTRACTS.md and EXECUTION-LOG.md, then review the commits the log lists against each item's REQUIREMENTS.md. Report gaps and any FORK rulings you disagree with. Do not change code.
 ```
 
-Archiving the artifact directory is left to the next `/deep-plan` invocation.
+Archiving the artifact directory is left to the next deep-plan invocation. Give
+the user that command too, to run after `/clear` once they're happy:
+
+```
+/deep-plan <abs-path>
+```
+
 **Never** push, force-push, rewrite history, or switch branches — those are
 outside this protocol regardless of how the run went.
 

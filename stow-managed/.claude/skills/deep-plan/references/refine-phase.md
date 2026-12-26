@@ -117,10 +117,13 @@ roadmap item).
 6. **Gate → handoff to Plan.** When the user approves every REQUIREMENTS.md
    and CONTRACTS.md, do NOT roll into planning. Tell them plainly:
 
-   > Refine approved. Run `/clear` to start a fresh session, then invoke `/deep-plan` again — it will detect that every item has a REQUIREMENTS.md and enter the Plan phase.
+   Refine approved. Run `/clear`, then paste:
 
-   If the artifacts live outside the repo, remind them to pass the path again
-   so the next phase resolves the same artifact directory.
+   ```
+   /deep-plan plan <abs-path-to-artifact-dir>
+   ```
+
+   Fill in the real path (see "Handoff commands" in SKILL.md).
 
 ---
 

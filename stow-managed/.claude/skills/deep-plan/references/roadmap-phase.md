@@ -60,8 +60,12 @@ Omit a bullet if empty. Screenshots and downloads are not kept; note how to refe
 
 6. **Gate → handoff to Refine.** When the user approves, do NOT roll into the next phase. Tell them plainly:
 
-   > Roadmap approved; session context is saved in ROADMAP.md. Next: `/clear`, then `/deep-plan` (no arguments) — it enters Refine for every item.
+   Roadmap approved; session context is saved in ROADMAP.md. Run `/clear`, then paste:
 
-   Say only that. If the user asks to continue in this session, give one sentence — the roadmap is the full handoff and Refine works best from a clean context — and repeat the two commands. Don't debate it and don't offer to chain phases.
+   ```
+   /deep-plan refine <abs-path-to-artifact-dir>
+   ```
 
-   If the artifacts live outside the repo (user specified a custom path), remind them to re-invoke from the same working directory or pass the path again so the next phase resolves the same artifact directory.
+   Say only that. If the user asks to continue in this session, give one sentence — the roadmap is the full handoff and Refine works best from a clean context — and repeat the handoff. Don't debate it and don't offer to chain phases.
+
+   Fill in the real path (see "Handoff commands" in SKILL.md); it is what keeps the next session on this plan.

@@ -53,6 +53,9 @@ If the whole task is small enough to be a single roadmap item, that's fine — w
 - **`.plans/00_Archivr/` holds completed roadmaps** (see the "all items checked" step below). It is not live working state — never resolve a new or in-progress task's artifact directory inside it, and ignore its contents entirely during phase detection and slug matching.
 - **Explicit path.** If the user specifies a location — a notes vault, a directory outside the repo, or an existing `.plans/` subdirectory — use it directly. If it points to a shared container (not a task-specific dir), create an appropriately named subdirectory there (e.g. `<specified-location>/<task-slug>/`). Use the **absolute path** to this directory everywhere downstream — phase detection and the EXECUTE.md handoff both need it.
 
+- **A path to an existing plan wins.** If the arguments name a directory that already contains `ROADMAP.md`, use exactly that one and ignore every other plan. Handoff commands always name it.
+- **No path, several live plans.** If `.plans/` holds more than one directory with a `ROADMAP.md` (ignoring `00_Archivr/`), ask which one rather than guessing.
+
 State the resolved artifact directory in one line before proceeding.
 
 **Then detect the phase** by checking that directory (not just the working directory). Batch artifacts (`items/*/REQUIREMENTS.md`, `CONTRACTS.md`, `items/*/PLAN.md`, `EXECUTE.md`, `PREFLIGHT.sh`, `EXECUTION-LOG.md`, `items/*/FAILURE.md`) are **never deleted by phase detection** — they're the executor's input, and a run must survive a lost session.
@@ -63,7 +66,7 @@ State the resolved artifact directory in one line before proceeding.
   - If `$ARGUMENTS` names `refine` or `plan`, treat it as an explicit override for that phase, covering every item.
   - Before anything else, check that `ROADMAP.md`'s numbered items still match the `items/NN-<slug>/` directories on disk (same count, same order). If they don't — someone hand-edited one side — **stop and ask** rather than guessing which is authoritative.
   - **All items checked** → archive (see Archiving below) and stop.
-  - **Any `items/NN-<slug>/FAILURE.md` exists** → the roadmap is halted on that item pending a human-approved re-plan. Report it (the item, its Goal, the one-line failure reason from FAILURE.md) and tell the user how to resume: re-invoke naming that item for a re-plan. Do not re-run Refine/Plan/Execute over the rest of the roadmap while a FAILURE.md is outstanding.
+  - **Any `items/NN-<slug>/FAILURE.md` exists** → the roadmap is halted on that item pending a human-approved re-plan. Report it (the item, its Goal, the one-line failure reason from FAILURE.md) and give the user both recovery commands from "Handoff commands". Do not re-run Refine/Plan/Execute over the rest of the roadmap while a FAILURE.md is outstanding.
   - **Once `EXECUTION-LOG.md` exists** (and no FAILURE.md is outstanding), don't re-run Refine or Plan — execution is underway or paused normally; re-running them over a live execution would invalidate the executor's position. If the user wants changes at this point that aren't a failure recovery, that's a fork for the executor to log, or an explicit re-plan request (handled above).
   - **Any non-`[quick]` item missing `items/NN-<slug>/REQUIREMENTS.md`, or `CONTRACTS.md` missing** → run **Refine** (`references/refine-phase.md`).
   - **Any item missing `items/NN-<slug>/PLAN.md`, or `EXECUTE.md` missing** → run **Plan** (`references/plan-phase.md`).
@@ -73,6 +76,28 @@ State the resolved artifact directory in one line before proceeding.
 - State which phase you're entering, for which roadmap item(s), and why, in one line, before proceeding. If the detected phase seems wrong for what the user asked, say so and confirm rather than guessing.
 
 **Archiving** (once all items are checked): create `.plans/00_Archivr/` if it doesn't exist, then move the whole artifact directory into it — `mv .plans/<task-slug> .plans/00_Archivr/<task-slug>` (use `git mv` instead if the directory is tracked in git, e.g. `git ls-files --error-unmatch` succeeds on a file inside it). Tell the user it's archived to that path, and stop — don't redo work. (If the user wants to extend the build, they can move it back out, add items to `ROADMAP.md`, and re-invoke.)
+
+---
+
+## Handoff commands
+
+Every message that ends a phase, or stops to wait for the user, ends with the exact text to paste next, in a fenced code block (a `>` blockquote doesn't copy cleanly). The user moves between cleared sessions, several plans and sometimes several machines, so a bare `/deep-plan` can pick up the wrong plan or phase.
+
+| Stopped at | Next command |
+|---|---|
+| Any gate with files to review, same session | `Address my notes in <dir>` |
+| Roadmap approved, after `/clear` | `/deep-plan refine <dir>` |
+| Refine approved, after `/clear` | `/deep-plan plan <dir>` |
+| Plan or re-plan approved, after `/clear` | the EXECUTE.md pointer prompt |
+| Item failed, fix it in this session | `Resolve item <n> here: propose a fix for <dir>/items/NN-<slug>/FAILURE.md` |
+| Item failed, re-plan it, after `/clear` | `/deep-plan replan item <n> in <dir>` |
+| Preflight failed, same session | `Prerequisites are ready, re-run preflight for <dir>` |
+
+- Fill in every placeholder; never show the user `<dir>` or `<n>`. Name the phase or item as well as the path.
+- Use the absolute path. If the next step runs on another machine, use the path relative to the repo root and say which machine and folder to start in.
+- Say whether to `/clear` first, outside the block. One command per block, so each can be pasted as is.
+- At a gate, give both the notes command and the approve-and-continue command.
+- If the plan runs in several stages or on several machines, each stage's stop gives the pointer prompt for the next stage with the stage named, plus any step the user must do first, such as a push or pull.
 
 ---
 
