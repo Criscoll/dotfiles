@@ -116,7 +116,7 @@ When deciding what to include in a language skill, prioritize by domain:
 
 **Split into multiple skills when:**
 - The framework has distinct subsystems the model gets wrong independently
-- A monolithic skill would exceed ~150 lines
+- Each part is useful on its own, without the others loaded (length alone is a reason for reference files, not more skills)
 - Different triggers activate different parts
 
 **Keep as one skill when:**

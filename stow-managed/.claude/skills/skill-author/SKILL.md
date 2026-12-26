@@ -87,6 +87,28 @@ The generic craft (concise bodies, degrees of freedom, references one level deep
 7. Keep it lean — add detail only where ambiguity would cause real harm. Prefer concrete examples over abstract rules.
 8. Be explicit about high-stakes don'ts (force-push, blanket staging, destructive deletes), with a clause of why.
 
+## Scope — one skill or several
+
+The open standard's test (agentskills.io/skill-creation/best-practices):
+
+> "Skills scoped too narrowly force multiple skills to load for a single task,
+> risking overhead and conflicting instructions. Skills scoped too broadly
+> become hard to activate precisely."
+
+Before creating a skill, check whether an existing one already covers that unit
+of work; if so, extend it, usually with a reference file.
+
+- **Fold together** when the skills routinely load for the same task, or one
+  change means editing both. Make the smaller one a reference file, and state
+  each shared rule once so the files can't disagree. Example: `planner` absorbed
+  `task-management` as `references/tasks.md`.
+- **Keep separate** when each is useful without the other, or when one
+  description can't name both sets of triggers within 1024 characters. Example:
+  `calendar-management` stays out of `planner`.
+- **After folding**, point `SKILL.md` directly at the new file with an explicit
+  load condition, `rg` for the old skill name and repoint every mention, and
+  remove the old directory and its `~/.claude/skills/` symlink.
+
 ## Progressive disclosure — reference files
 
 For skills covering multiple distinct sub-topics, keep `SKILL.md` lean and offload detail into a `references/` subdirectory. `SKILL.md` always loads; reference files are read on demand only when the relevant context is active. (This skill is itself an example — the body stays short, depth lives in `references/`.)
@@ -133,6 +155,7 @@ Rules:
 - [ ] A fresh-session test was run, not just a read-through.
 - [ ] Instructions are reasoned, not rigid — `why` given instead of bare ALWAYS/NEVER.
 - [ ] Degrees of freedom fit the task — exact steps where fragile, direction where open.
+- [ ] Scope is one coherent unit of work: it doesn't need another skill loaded for its normal tasks, and its triggers fit one description.
 - [ ] Consistent terminology throughout; skill name is descriptive, not `helper`/`utils`/`tools`.
 - [ ] If multi-topic: detail extracted to `references/`, one level deep, one sub-topic per file.
 - [ ] If it ships scripts or spawns subagents: `references/quality-scripts-subagents.md` rules applied (declared deps, no voodoo constants, inlined subagent context).
