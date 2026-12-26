@@ -16,8 +16,8 @@ description: >-
 
 Helps plan a trip from open questions ("where, when, how long") through to
 bookable flights and hotels. Works inside the `Travel_` task convention from
-`task-management` — read that skill for `outline.md` structure and the task
-lifecycle; this skill covers the travel-domain research and decision process
+the `planner` skill — read its `references/tasks.md` for `outline.md` structure
+and the task lifecycle; this skill covers the travel-domain research and decision process
 that fills the outline in.
 
 ## Workflow

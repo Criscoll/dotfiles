@@ -270,7 +270,7 @@ Two kinds of note, written to different rules:
 | Purpose | Durable knowledge, reusable across topics | Context, research and scratch for one task |
 | Naming | Title-cased natural language (see File Naming) | Free-form (`links.md`, `research.md`) |
 | Frontmatter, `00_Aliases/`, `Index.md` | Required, per the sections above | Not used — the task's `outline.md` is the index |
-| Discovery | Index chain, aliases, vault search | The `# Notes` routing table in `outline.md` (see the `task-management` skill) |
+| Discovery | Index chain, aliases, vault search | The `# Notes` routing table in `outline.md` (see the `planner` skill's `references/tasks.md`) |
 | Citations | Per "Sourcing Research Findings" | Same rules, no exceptions |
 
 **Task note rules:**

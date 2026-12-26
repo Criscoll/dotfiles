@@ -50,7 +50,7 @@ what's asked.
 
 6. **Stale outline headings.** An outline's `## Now` is empty or holds finished
    items, or a `Milestone:` / `Deadline:` date has passed with items still open.
-   Propose the moves per `task-management`; for a passed date, ask for the new
+   Propose the moves per `tasks.md`; for a passed date, ask for the new
    date or whether the items are dropped.
 
 The granularity guard turns some completion mismatches into conflicts. Example:
@@ -74,11 +74,7 @@ that will be written. The user is confirming a write, not an idea.
 
 ## 4. Apply mechanics
 
-- **Log edits** follow `SKILL.md`:
-  - Order lists done, then active, then struck.
-  - A goal's box mirrors its lines: tick it when the last open line is ticked.
-  - Write new ticks as `[x]`.
-- **Outline edits** follow `task-management`:
-  - Order lists done, then active, then `~cancelled~`.
-  - A parent is ticked only when all its children are.
-  - When you strike a line, add a short `— <reason>`.
+- Marks, item order and parent ticking follow the list rules in `SKILL.md`, on
+  both sides.
+- **Log edits** follow `weekly-log.md`; **outline edits** follow `tasks.md`.
+- When you strike an outline line, add a short `— <reason>`.

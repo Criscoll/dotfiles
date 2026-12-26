@@ -58,7 +58,7 @@ Offer these options for each finding:
 - **Narrow scope.** Edit both briefs to state the split, and strike the
   duplicate item in the non-owner with `— see [Y](…)`.
 - **Fold as a sub-task.** Move the task into the larger task's
-  `01_Tasks/<Category_Name>/`, following `task-management`'s sub-task rules. The
+  `01_Tasks/<Category_Name>/`, following the sub-task rules in `tasks.md`. The
   parent then references the sub-task path instead of restating it.
 - **Merge and archive.** Fold the content into the surviving task. Then move the
   absorbed directory to `04_Archived/<YYYY_H1|H2>/`, using the current half-year
@@ -66,7 +66,7 @@ Offer these options for each finding:
 - **Leave.** Optionally add cross-links.
 
 Name full repo-relative paths in every question. That satisfies
-`task-management`'s rule to confirm the target task before editing.
+the `tasks.md` rule to confirm the target task before editing.
 
 After any move or merge, `rg` for the old directory name. Fix the links you find
 in the current week's log and in other outlines. Leave past logs alone: they are

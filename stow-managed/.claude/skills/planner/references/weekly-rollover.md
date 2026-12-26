@@ -64,7 +64,7 @@ below).
   `~struck through~`; do not carry it forward. This is explicit deprioritisation,
   not completion.
 - **Outgrew the log entry** — a general goal that now needs its own task
-  directory. Hand off to the `task-management` skill, then carry forward as a
+  directory. Create it per `tasks.md`, then carry forward as a
   task-linked goal pointing at the new `outline.md`.
 
 ### Reflect on the carried goals
@@ -155,7 +155,7 @@ Run the round-based `AskUserQuestion` pattern in
 `askuserquestion-population.md` for any new goals beyond what's carried:
 discover active tasks (aim to keep `03_Active/` capped at ~3–5 concurrent
 tracks), ask which are goals this week, then fix each one's success lines. Check
-every success line and general-goal text against the outcome test in `SKILL.md`
+every success line and general-goal text against the outcome test in `weekly-log.md`
 before writing it.
 
 ## 7. Create the new week file
@@ -171,7 +171,7 @@ Use `week_heading` and `today_heading` from `scripts/snapshot`:
 
 # Weekly Goals
 
-<carried and new goals, each with its success lines per SKILL.md>
+<carried and new goals, each with its success lines per weekly-log.md>
 
 # Waiting For
 
@@ -195,8 +195,8 @@ entry, judge (asking the user when it's not obvious):
 - **Promote to this week's Weekly Goals** — as a general goal, or a task-linked
   goal if a task directory already covers it (with a success line).
 - **Promote to a new task directory** — it has grown into something that needs
-  its own `outline.md`, brief, and lifecycle stage. Hand off to the
-  `task-management` skill's creation flow, then link it from Weekly Goals.
+  its own `outline.md`, brief, and lifecycle stage. Follow the
+  creation flow in `tasks.md`, then link it from Weekly Goals.
 - **Leave in capture.md** — still real but not ready to act on; keep for next
   rollover rather than forcing a decision.
 - **Discard** — no longer relevant.

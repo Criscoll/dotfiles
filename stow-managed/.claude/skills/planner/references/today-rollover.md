@@ -54,7 +54,7 @@ Replace the whole `# Today` section in the current week's file: new heading with
 today's date (`today_heading` from `scripts/snapshot`), carried entries first
 (unticked), then any new ones. Populate new entries with the Today pattern in
 `askuserquestion-population.md`, and check each against the outcome test in
-`SKILL.md` — specific enough to start, loosely tied to a weekly goal. An empty
+`weekly-log.md` — specific enough to start, loosely tied to a weekly goal. An empty
 Today under a correct heading is acceptable if the user would rather fill it in
 themselves.
 

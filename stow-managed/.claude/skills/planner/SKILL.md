@@ -1,22 +1,22 @@
 ---
 name: planner
 description: >-
-  Manage daily and weekly planning in the scribbles weekly log
-  (02_Workbench/00_Weekly_Logs/), capture.md, and reconciliation with workbench
-  task outlines. Auto-invoke BEFORE creating or editing a week log, deciding
-  what to focus on today or this week, adding or ticking Today entries or Weekly
-  Goals, reviewing stalled goals or overwhelm, rolling over a day or week,
-  triaging capture.md, or reconciling goals with task outlines. Supports
-  explicit modes `/planner check` (full sweep) and `/planner overlap`
-  (cross-task overlap audit). Trigger phrases: "planner", "weekly log", "week
-  log", "00_Weekly_Logs", "capture.md", "weekly goals", "today section", "log
-  today", "what should I focus on", "state of play", "feeling overwhelmed", "get
-  on top of things", "planning system", "success line", "roll over", "rollover",
-  "week file", "ISO week", "carry forward", "waiting for", "reconcile goals",
-  "check goals", "overlap audit".
+  Manage planning and tasks in the scribbles workbench (02_Workbench): weekly
+  logs, Today and Weekly Goals, capture.md, and task directories with their
+  outline.md (creation, naming, structure, lifecycle). Auto-invoke BEFORE
+  creating a task, editing any outline.md, moving a task between stages,
+  creating or editing a week log, deciding what to focus on today or this week,
+  adding or ticking goals, reviewing overwhelm or stalled goals, rolling over a
+  day or week, or triaging capture.md. Modes: `/planner check` (full sweep) and
+  `/planner overlap` (overlap audit). Trigger phrases: "create a task", "new
+  task", "outline.md", "workbench", "add to backlog", "move to active", "move to
+  archived", "task outline", "success criteria", "planner", "weekly log",
+  "capture.md", "weekly goals", "log today", "what should I focus on", "state of
+  play", "feeling overwhelmed", "get on top of things", "roll over", "carry
+  forward", "waiting for", "reconcile goals", "overlap audit".
 ---
 
-# Planner — Daily & Weekly Planning, Logs, and Outline Reconciliation
+# Planner — Weekly Logs, Tasks, and Outline Reconciliation
 
 Life is chaotic and willpower alone doesn't scale. Without systems and rituals,
 two things break: you get ambushed by avoidable deadlines and overwhelm, or you
@@ -30,14 +30,79 @@ fundamentals, and steadily moving the needle across life's facets.
 
 The weekly log (`~/Repos/scribbles/02_Workbench/00_Weekly_Logs/`) is the single
 source of truth for `# Today` and `# Weekly Goals`. Task `outline.md` files
-(`02_Workbench/01_Ideas/` → `04_Archived/`, owned by `task-management`) hold
-project detail and steps.
+(`02_Workbench/01_Ideas/` → `04_Archived/`) hold project detail and steps. This
+skill owns both, so each rule lives in one file and the rest point to it.
+
+---
+
+## Load Reference Files When Relevant
+
+Read these with `cat "$CLAUDE_SKILL_DIR/references/<file>"` (or
+`~/.claude/skills/planner/references/<file>`). Do not guess their contents.
+
+- **references/tasks.md** — load BEFORE creating, editing, moving or reviewing
+  any task directory or `outline.md`, and for `check` / `overlap`. The rules
+  aren't repeated here, so skipping it means guessing them.
+- **references/weekly-log.md** — load BEFORE writing to a week log or
+  `capture.md`, wording a goal, success line or Today entry, and for any
+  rollover, `check` or `overlap`.
+- **references/weekly-rollover.md** — load when: `week: EXPIRED` or `NO_LOGS`,
+  creating a new week file, migrating incomplete goals, checking task links, or
+  triaging `capture.md`.
+- **references/today-rollover.md** — load when: `today_section: STALE` or
+  `MISSING`, starting a new day's focus, or folding a finished day into
+  `# Progress`.
+- **references/askuserquestion-population.md** — load when: choosing a week's
+  goals, fixing success lines, populating `# Today`, or whenever you'd otherwise
+  ask the user to freehand list items.
+- **references/reconcile.md** — load at `check` step 3.
+- **references/cross-task.md** — load at `check` step 4, during week rollover
+  inside `check`, or for `overlap`.
+- **references/planning-principles.md** — load when: modifying or auditing
+  `planner` or `calendar-management`; a goal has carried 2+ weeks or the user is
+  stuck/overwhelmed; or the user asks for planning advice or a system review.
+  Never load for routine ticks or simple Today edits.
+
+---
+
+## Trust Rules, Marks & Boundaries
+
+- **Log is source of truth for weekly goals.** Goals enter only via rollover,
+  mid-week additions, or `capture.md` triage.
+- **Completions propagate; content changes are asked.** A completion on either
+  side proposes ticking the matching item on the other. Adding, removing,
+  rewording, or rescoping is always a question.
+- **Granularity guard.** A log success line is an outcome; outline items are
+  steps. A ticked line proposes ticking only outline steps it fully covers. If
+  an open step sits under it, report a conflict and ask whether the log tick is
+  premature or the outline is stale — don't tick either side.
+- **Equivalent wording is not a discrepancy.** Only differences in meaning or
+  scope count. Never reword for style.
+- **Nothing is written without confirmation.** The exception is task work the
+  user asked for directly, which follows the confirmation rules in
+  `references/tasks.md`.
+
+| Meaning | Log | Outline |
+|---|---|---|
+| done | `[x]` (read `[X]` as done; write `[x]`, don't mass-normalise old ones) | `[x]` |
+| cancelled / deprioritised | `~struck~` | `~struck~` |
+| open | `[ ]` | `[ ]` |
+
+**List rules (logs and outlines, at every nesting level):**
+- Order items done, then open, then cancelled, so a list reads chronologically.
+- A parent is ticked only when every child that isn't cancelled is ticked.
+
+**Boundaries:**
+- No git in `~/Repos/scribbles` (no fetch, pull, or commit).
+- Past week logs are historical snapshots — never edit them except during the
+  expiring week's close-out (including reflection lines).
+- Write reflection lines only at weekly rollover; mid-week answers are guesses.
 
 ---
 
 ## Planning Philosophy & System Guardrails
 
-Check proposed plans and any future edits to `planner`, `task-management`, or
+Check proposed plans and any future edits to `planner` or
 `calendar-management` against these. For pitfalls, coaching nudges, and the
 full modification litmus test, load `references/planning-principles.md`.
 
@@ -94,6 +159,8 @@ When invoked explicitly (`/planner <args>`), read `$ARGUMENTS`:
   log and outlines, implication sweep, overlap audit on week rollover, confirm
   and apply). Runs only when asked by name.
 - **`overlap`**: cross-task overlap audit on its own.
+- **Task work (or auto-invoked for it)**: create, edit, move or review a task or
+  its `outline.md`. Follow the Task Work workflow; skip Setup.
 - **Anything else (or auto-invoked)**: a targeted request — tick a goal, add a
   Today item, roll over a stale day/week, triage `capture.md`, or answer a
   question about this week's goals. Read only what that job needs.
@@ -113,8 +180,7 @@ while the user is in Melbourne (`Australia/Melbourne`), so Monday morning until
    ~/.claude/skills/planner/scripts/snapshot
    ```
 2. State the Melbourne date you're treating as "today" (the `today:` line).
-3. Load `task-management/SKILL.md` if this run will edit any `outline.md` (or
-   during `check` / `overlap`). Load `references/*.md` on the conditions below.
+3. Load the reference files whose conditions (above) this run meets.
 
 ### Reading the snapshot
 
@@ -128,126 +194,18 @@ while the user is in Melbourne (`Australia/Melbourne`), so Monday morning until
 
 ---
 
-## Weekly Log Conventions
-
-```
-02_Workbench/
-    00_Weekly_Logs/
-        capture.md          — persistent un-triaged inbox
-        2026-W43.md          — flat, current year (<ISO-year>-W<ISO-week>.md)
-        2026-W44.md          — current week
-        2025/                — past years, archived after year-end
-            2025-W40.md
-```
-
-If `00_Weekly_Logs/` doesn't exist yet, create it (and an empty `capture.md`)
-before writing the first week file.
-
-### Week File Structure
-
-```markdown
-# 2026-W44 (Oct 26 – Nov 01)
-
-# Today (Mon Oct 26)
-
-- [x] Email Bank A, Broker B and Lender C to call off the settlement
-- [ ] Book the Stopover hotel for Thu 19 – Sun 22 Nov
-
-# Weekly Goals
-
-- [x] Renew car registration
-- [ ] [Home Refinance BankA to LenderC](../03_Active/Home_Refinance_Mortgage_BankA_to_LenderC/outline.md)
-    - [x] Emails sent to Bank A, Broker B and Lender C to call off the settlement
-    - [ ] Bank A's written confirmation of the cancellation received (by Tue 27 Oct)
-- [ ] [Overseas Trip](../03_Active/Travel_Overseas_Trip_2026_2027/outline.md)
-    - Stopover hotel booked and rail tickets purchased
-- [ ] ~Investigate flaky CI~
-
-# Waiting For
-
-- Marriage certificate from Lena (chase if not arrived by Fri 09 Jan)
-
-# Progress
-
-Sun Oct 25 — Drafted the Stopover skeleton; refinance emails still unsent.
-```
-
-Section order is Today → Weekly Goals → Waiting For (optional) → Progress.
-Within Today and Weekly Goals, order completed items first, active in the
-middle, cancelled (`~struck~`) last — matching `task-management`.
-
-### `# Weekly Goals` — what this week must deliver
-
-One checkbox is one task (or standalone outcome) for this week.
-
-- **Pass the outcome test.** Something concrete must exist afterward — a message
-  sent, a booking made, a decision written into the outline, a payment made.
-  Rewrite vague verbs (`research`, `look into`, `follow up`, `figure out`,
-  `explore`) into the concrete result:
-  - *Vague:* "Look into backup options for the NAS" → *Concrete:* "Backup target
-    and replication model decided and written into the outline"
-  - *Vague:* "Follow up with the photographer" → *Concrete:* "Reply sent accepting
-    or declining the 3-hour quote"
-- **Success line** — a short, objective sub-item naming a yes/no end state
-  ("Stopover hotel booking finalised"), not steps or hedging. No label prefix.
-  Add a trailing deadline only when it matters ("by Tue 27 Oct").
-- **Task-linked goal** — `[Task Name](relative/path/to/outline.md)` (for
-  `gf`/`gx` in nvim; path relative to the week file). Requires at least one
-  success line. Each task appears **once** per week, however many success lines
-  it has.
-- **One line vs several.** Single success line → plain bullet (the goal's box is
-  its tick). Two or more → each line gets its own checkbox; the goal's box
-  mirrors them (ticked only when every non-`~struck~` line is ticked).
-- **General goal** — plain text with no link for standalone outcomes. Add a
-  success line only if "done" is arguable; if it needs several, promote it to a
-  task via `task-management` and link it.
-- **No further nesting.** One level of success lines only — steps belong in
-  `outline.md` or `# Today`.
-- **Ticking.** Tick a success line only when its outcome exists, never just
-  because a Today entry was ticked. A goal done this week does not mean the task
-  is done (`outline.md` owns that).
-- **Carrying over.** Keep the link, rewrite success lines for the new week's
-  focus; ask whether unmet lines still stand (see rollover).
-
-### `# Today (<Day Mon DD>)` — today's focus
-
-Flat checklist of what today is for. If the heading date differs from Melbourne
-today, the section is stale — run `references/today-rollover.md` before adding
-anything.
-
-- **Specific enough to start without thinking** — passes the same outcome test.
-- **Loosely tied to weekly goals.** If an entry serves no goal, note it in one
-  line and let the user decide (missing goal vs distraction).
-- **Flat, no sub-bullets.** Flag if the list looks too long for one day rather
-  than appending silently.
-- When ticking a Today entry satisfies a success line, point it out and tick the
-  line (and goal, if last open line) if the user agrees.
-
-### `# Waiting For` (optional) — external blockers
-
-Short list of items blocked on other people, each with who and a follow-up date.
-Omit the section when empty. Review at weekly rollover so external delays
-surface before blowing a deadline.
-
-### `# Progress` — scratch space
-
-Free prose, no checkboxes. Holds folded finished days (one dated line per day)
-and week-close `Reflection — <Task> (carried Nx): …` lines.
-
-### `capture.md` — un-triaged inbox
-
-Single persistent file at `00_Weekly_Logs/capture.md` for items that aren't
-tasks or this-week priorities yet. Append freely, one item per line. Do not
-triage opportunistically — batch-triage at weekly rollover.
-
----
-
 ## Workflows
+
+### Task Work
+
+1. Read `references/tasks.md` before touching anything; it holds the target
+   confirmation, naming, structure and creation rules.
+2. Do the job. Don't run a rollover or read the weekly log unless the request
+   involves this week's goals. Run `snapshot` only if you need today's date.
 
 ### Targeted Request (default)
 
-1. **Setup** (snapshot + state Melbourne today; load `task-management/SKILL.md`
-   only if editing an outline).
+1. **Setup** (snapshot + state Melbourne today).
 2. **Rollover check.** If `week: EXPIRED`/`NO_LOGS` or `today_section:
    STALE`/`MISSING`, say so in one line. Run rollover (`references/weekly-rollover.md`
    or `references/today-rollover.md`) when the user asks, or before writing to an
@@ -264,7 +222,8 @@ triage opportunistically — batch-triage at weekly rollover.
 
 ### Full Sweep (`check`)
 
-Run Setup in full and load `task-management/SKILL.md`.
+Run Setup in full, and read `references/tasks.md` and
+`references/weekly-log.md`.
 
 1. **Rollover gate.** If `week: EXPIRED`/`NO_LOGS`, run
    `references/weekly-rollover.md` (which includes the overlap audit before
@@ -286,60 +245,7 @@ Run Setup in full and load `task-management/SKILL.md`.
 
 ### Overlap Audit (`overlap`)
 
-1. Run Setup and load `task-management/SKILL.md`.
+1. Run Setup and read `references/tasks.md` and `references/weekly-log.md`.
 2. Read every active outline in full (respecting `# Notes` read-on-demand).
 3. Run the overlap audit in `references/cross-task.md`, then confirm, apply, and
    close as in `check` steps 6–8.
-
----
-
-## Trust Rules, Marks & Boundaries
-
-- **Log is source of truth for weekly goals.** Goals enter only via rollover,
-  mid-week additions, or `capture.md` triage.
-- **Completions propagate; content changes are asked.** A completion on either
-  side proposes ticking the matching item on the other. Adding, removing,
-  rewording, or rescoping is always a question.
-- **Granularity guard.** A log success line is an outcome; outline items are
-  steps. A ticked line proposes ticking only outline steps it fully covers. If
-  an open step sits under it, report a conflict and ask whether the log tick is
-  premature or the outline is stale — don't tick either side.
-- **Equivalent wording is not a discrepancy.** Only differences in meaning or
-  scope count. Never reword for style.
-- **Nothing is written without confirmation.**
-
-| Meaning | Log | Outline |
-|---|---|---|
-| done | `[x]` (read `[X]` as done; write `[x]`, don't mass-normalise old ones) | `[x]` |
-| cancelled / deprioritised | `~struck~` | `~struck~` |
-| open | `[ ]` | `[ ]` |
-
-**Boundaries:**
-- No git in `~/Repos/scribbles` (no fetch, pull, or commit).
-- Past week logs are historical snapshots — never edit them except during the
-  expiring week's close-out (including reflection lines).
-- Write reflection lines only at weekly rollover; mid-week answers are guesses.
-
----
-
-## Load Reference Files When Relevant
-
-Read these with `cat "$CLAUDE_SKILL_DIR/references/<file>"` (or
-`~/.claude/skills/planner/references/<file>`). Do not guess their contents.
-
-- **references/weekly-rollover.md** — load when: `week: EXPIRED` or `NO_LOGS`,
-  creating a new week file, migrating incomplete goals, checking task links, or
-  triaging `capture.md`.
-- **references/today-rollover.md** — load when: `today_section: STALE` or
-  `MISSING`, starting a new day's focus, or folding a finished day into
-  `# Progress`.
-- **references/askuserquestion-population.md** — load when: choosing a week's
-  goals, fixing success lines, populating `# Today`, or whenever you'd otherwise
-  ask the user to freehand list items.
-- **references/reconcile.md** — load at `check` step 3.
-- **references/cross-task.md** — load at `check` step 4, during week rollover
-  inside `check`, or for `overlap`.
-- **references/planning-principles.md** — load when: modifying or auditing
-  `planner`, `task-management`, or `calendar-management`; a goal has carried 2+
-  weeks or the user is stuck/overwhelmed; or the user asks for planning advice
-  or a system review. Never load for routine ticks or simple Today edits.

@@ -1,22 +1,9 @@
----
-name: task-management
-description: >-
-  Apply the task management conventions for the scribbles workbench — task
-  lifecycle, naming, outline.md structure, todo list format, and sub-task rules.
-  Auto-invoke BEFORE creating a new task, editing any outline.md, moving a task
-  between stages, or reviewing workbench structure. Trigger phrases: "create a
-  task", "new task", "outline.md", "workbench", "02_Workbench", "move to active",
-  "move to backlog", "move to archived", "task outline", "add to backlog",
-  "outline structure", "closing criteria", "success criteria", "brief".
-disable-model-invocation: false
----
-
 # Workbench Task Conventions
 
 The workbench root is at `~/Repos/scribbles/02_Workbench/`.
 
 Apply these rules whenever you create, edit, or move tasks inside `02_Workbench/`.
-Before changing these conventions, check `planner/references/planning-principles.md` (Planning Philosophy, System Guardrails, and Modification Litmus Test).
+Marks, item order and parent ticking follow the list rules in `SKILL.md`.
 
 ---
 
@@ -82,7 +69,7 @@ Structure follows this order (only `# Brief` and `# Outline` are required):
 3. **`# Outline`** — the recursive todo list (see format below).
 4. **`# Notes`** (required if `01_Notes/` contains files, placeholder otherwise) — a routing table indexing files in `01_Notes/`. This exists primarily for agent use: scanning the summary column lets an agent decide whether a supporting file is worth reading without opening every file in the directory.
 
-   Always include the read-on-demand line directly under the heading — any agent reading the outline should get the rule without loading this skill:
+   Always include the read-on-demand line directly under the heading — any agent reading the outline should get the rule without loading this file:
 
    ```markdown
    # Notes
@@ -145,20 +132,10 @@ group `# Outline` by **what has to happen first**, not by topic:
 - [ ] Task that is **blocked**
 ```
 
-**Ordering within any list (apply at every nesting level):**
-
-```
-1. [x] Completed items   ← top (history)
-2. [ ] Active items      ← middle (in progress / todo)
-3. [ ] ~Cancelled items~ ← bottom (abandoned)
-```
-
-This makes the list read chronologically — done, then doing, then abandoned.
-Apply the same ordering to subsections: a subsection where all items are complete
-appears before one where nothing is complete.
+Apply the `SKILL.md` ordering to subsections too: a subsection where all items
+are complete appears before one where nothing is complete.
 
 Key rules:
-- A parent checkbox is only complete when **all** its children are complete.
 - Break top-level items (milestones) down until every leaf is a single, concrete action.
 - Inline context may be added as indented plain lines (no bullet) beneath a task.
 
@@ -169,7 +146,7 @@ Key rules:
 Additional files within a task directory (usually under `01_Notes/`) are
 optional and free-form. **How to write them — file patterns, content rules,
 research citations — is covered by the `notes` skill** (see its "Standard Notes
-vs Task Notes" section); load it before writing any. This skill only covers the
+vs Task Notes" section); load it before writing any. This file only covers the
 outline's `# Notes` routing table (above), which must index every file there.
 
 ---
@@ -249,8 +226,7 @@ without touching it. Instead, use two zero-upkeep signals when triaging `03_Acti
 
    Oldest-first ordering surfaces the stalest tasks — no per-file maintenance, no drift.
 
-2. **Weekly-log cross-check (human-facing).** The weekly logs (`00_Weekly_Logs/`,
-   per the `planner` skill) already link tasks worked each week. Rule of thumb:
+2. **Weekly-log cross-check (human-facing).** The weekly logs (`00_Weekly_Logs/`) already link tasks worked each week. Rule of thumb:
    a task in `03_Active/` that is absent from the last N weekly logs is a stall
    candidate — either action it or move it back to `02_Backlog/`.
 

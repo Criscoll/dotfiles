@@ -24,8 +24,8 @@ subfolder inside an active task. When rolling over, add the carried goals from
 ### 2. Round 1 — which tasks are goals this week
 
 Group the discovered tasks by naming-convention category prefix (`Goal_`,
-`Health_`, `Project_`, `Shopping_`/`Tooling_`/`Travel_`/etc. — see the
-`task-management` skill). Batch into `AskUserQuestion` calls of up to 4
+`Health_`, `Project_`, `Shopping_`/`Tooling_`/`Travel_`/etc. — see
+`tasks.md`). Batch into `AskUserQuestion` calls of up to 4
 questions, each `multiSelect: true`, up to 4 options per question (the tool's
 hard limits). One question per category cluster works well:
 
@@ -48,9 +48,9 @@ rg -n '^\s*- \[ \]' <task>/outline.md | rg -v '~'
 
 Turn the most plausible next outcomes into candidate success lines. If the
 outline has `## Now`, `## Milestone:` or `## Deadline:` headings (see
-`task-management`), draw from `Now` first, then whichever milestone or deadline
+`tasks.md`), draw from `Now` first, then whichever milestone or deadline
 comes next. Each
-must pass the outcome test in `SKILL.md`: reword vague items ("Research
+must pass the outcome test in `weekly-log.md`: reword vague items ("Research
 flights") into the concrete result ("Flight options sent to Sam with a pick
 requested by Sunday") before offering them. One question per task, up to 4 per
 call, **multi-select** — a goal can carry several success lines, and the user
@@ -60,7 +60,7 @@ the file. For a task carried over from last week, include its unticked success
 lines among the options, marked as carried.
 
 One pick becomes a plain bullet under the goal; two or more become
-sub-checkboxes (see `SKILL.md`). If an Other answer combines outcomes in one
+sub-checkboxes (see `weekly-log.md`). If an Other answer combines outcomes in one
 sentence, split them into separate success lines so each can be checked on its
 own.
 
@@ -106,7 +106,7 @@ with a one-line note that it's off-goal.
 ## Writing the file
 
 Assemble the choices into `# Weekly Goals` and `# Today` per the structure in
-`SKILL.md`: completed → active → cancelled ordering (at every level), each task
+`weekly-log.md`: list order per `SKILL.md`, each task
 once with its success lines beneath it (a plain bullet if one, sub-checkboxes if
 several), flat Today entries, and the correct relative path from the week file to
 each task's `outline.md`.

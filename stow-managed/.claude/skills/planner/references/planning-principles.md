@@ -1,7 +1,7 @@
 # Planning Principles, Pitfalls & Modification Litmus Test
 
 This reference expands the compact principles in `SKILL.md`. Load it when
-modifying `planner`, `task-management`, or `calendar-management`, when a goal
+modifying `planner` or `calendar-management`, when a goal
 has carried 2+ weeks or the user is stuck/overwhelmed, or when reviewing the
 planning system itself. Never load it for routine ticks or simple Today edits.
 
@@ -145,8 +145,8 @@ Apply these lightly — one direct sentence, never lecturing:
 
 ## 4. Modification Litmus Test (Before Changing Any Planning Skill)
 
-Before adding a new section, field, script, check, or ritual to `planner`,
-`task-management`, or `calendar-management`, verify **all four**:
+Before adding a new section, field, script, check, or ritual to `planner` or
+`calendar-management`, verify **all four**:
 
 1. **Observed breakdown:** Does this fix a real, recurring failure mode
    (capture failure, prioritisation failure, stall/drift), or is it
