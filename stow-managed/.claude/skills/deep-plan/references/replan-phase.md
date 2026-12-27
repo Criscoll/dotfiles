@@ -74,8 +74,11 @@ retry logic assumed the API was idempotent and it isn't".
      blocks resumption until the user has provided it — tell them what's new.
    - Append a `RE-PLAN` entry to `EXECUTION-LOG.md` summarizing what changed
      in item N, what (if anything) was patched downstream, and why.
+   - If EXECUTE.md says `Persist: branch`, run
+     `"$CLAUDE_SKILL_DIR/scripts/save-plan" save <artifact-dir>`.
    - Tell the user plainly, and hand the pointer prompt back as a fenced code
-     block (never a `>` blockquote) so they can copy it:
+     block (never a `>` blockquote) so they can copy it (the saved-branch
+     version from SKILL.md's "Handoff commands" if `Persist: branch`):
 
      Item <n> re-planned. Run `/clear` to start a fresh session, then paste:
 

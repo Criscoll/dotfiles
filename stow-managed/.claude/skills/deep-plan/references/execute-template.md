@@ -16,7 +16,18 @@ settled. If the session grows long, the log, the per-step ticks in PLAN.md
 and the working tree are durable checkpoints: the user can `/clear` at any
 point — even between steps of a group — and have you resume from section 0.
 
+Work in the worktree and on the branch your session is already in: all code
+changes and commits go there. A `plans/<slug>` branch only stores a copy of
+this plan, so never check it out or commit code to it.
+
 Mode: <solo|delegate>
+Persist: <branch|none>
+
+If `Persist:` is `branch`, run `<abs-path-to-skill>/scripts/save-plan save <abs-path>`
+after each ITEM-DONE, HALT-FAILURE, RESOLVED and Finish log entry, and before
+stopping at a stage boundary. It copies the plan, ticks and log to the
+`plans/<slug>` branch so they survive the worktree being deleted. It doesn't
+touch your branch or working tree, and it never pushes.
 
 - **solo** — you implement every step yourself in this session. You are not
   independent of your own changes, so the review checks below are deliberately

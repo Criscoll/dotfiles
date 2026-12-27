@@ -252,6 +252,26 @@ Do NOT paste entire files — just the skeleton and signatures needed to write t
      per `references/model-selection.md`: `solo` (executor implements
      everything itself) or `delegate` (executor spawns one sub-agent per group
      and reviews each diff). Write the answer into EXECUTE.md's `Mode:` line.
+   - **Ask whether to persist the plan**, in the same `AskUserQuestion` call as
+     the mode. Only ask when the artifact directory is inside a linked git
+     worktree (`git rev-parse --git-dir` and `--git-common-dir` differ), because
+     archiving the worktree deletes ignored and uncommitted files. Otherwise
+     skip it. Options:
+     - **Save to a branch** (recommend this): the plan is committed to
+       `plans/<slug>`, separate from the working branch, so it never lands in
+       `main`. Local only until pushed.
+     - **Move outside the repo:** to a folder they name, suggesting
+       `~/plans/<repo>/<slug>/`. Move it now, before writing EXECUTE.md and
+       PREFLIGHT.sh, and update any old paths (`rg -F <old-dir> <new-dir>`).
+     - **Leave it:** it is lost when the worktree is deleted.
+
+     Record the answer as EXECUTE.md's `Persist:` line (`branch` or `none`; a
+     moved plan is `none`). For `branch`, run
+     `"$CLAUDE_SKILL_DIR/scripts/save-plan" save <artifact-dir>` after
+     EXECUTE.md and PREFLIGHT.sh are written, then tell the user that in a new
+     worktree `/deep-plan <slug>` restores it. If the run moves between
+     machines, also give them `git push <remote> plans/<slug>` to run here and
+     `git fetch <remote> plans/<slug>:plans/<slug>` to run on the other.
    - **Form groups and write them into EXECUTE.md** as a table: item, group
      id, step range, risk (`normal`, or `high` if any step is flagged
      `High risk:`; in delegate mode you may mark a plainly mechanical,
@@ -301,7 +321,8 @@ Do NOT paste entire files — just the skeleton and signatures needed to write t
      `bash <abs-path>/PREFLIGHT.sh` to check their setup before launching the
      executor. The executor runs the same script as its first action and
      won't start item 1 until it passes, so doing this first saves a stop.
-   - Hand over the pointer prompt as a **fenced code block** (never a `>`
+   - Hand over the pointer prompt (the saved-branch version from SKILL.md's
+     "Handoff commands" if `Persist:` is `branch`) as a **fenced code block** (never a `>`
      blockquote — it copies clean):
 
      ```

@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Keep a gitignored plan directory alive after its worktree is deleted.
+#
+#   save-plan save <artifact-dir>
+#       Commit the directory's current state to branch plans/<dir-name>, without
+#       checking anything out or touching the index or working tree. Diff files
+#       under items/*/review are left out. Nothing is pushed.
+#
+#   save-plan restore <slug>
+#       Run in the new worktree. Writes .plans/... back from plans/<slug> and
+#       rewrites the old worktree's absolute paths to this one.
+set -euo pipefail
+
+usage() {
+  sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//' >&2
+  exit 2
+}
+
+[ $# -eq 2 ] || usage
+
+case "$1" in
+  save)
+    dir="$(cd "$2" && pwd -P)"
+    root="$(git -C "$dir" rev-parse --show-toplevel)"
+    rel="${dir#"$root"/}"
+    [ "$rel" != "$dir" ] || { echo "Error: $dir is not inside $root" >&2; exit 1; }
+    ref="refs/heads/plans/$(basename "$dir")"
+    cd "$root"
+    tmp="$(mktemp -d)"
+    trap 'rm -rf "$tmp"' EXIT
+    GIT_INDEX_FILE="$tmp/index" git add -f -- "$rel" ":(exclude,glob)$rel/items/*/review/**"
+    tree="$(GIT_INDEX_FILE="$tmp/index" git write-tree)"
+    parent="$(git rev-parse -q --verify "$ref" || true)"
+    if [ -n "$parent" ] && [ "$(git rev-parse "$parent^{tree}")" = "$tree" ]; then
+      echo "Unchanged: ${ref#refs/heads/}"
+      exit 0
+    fi
+    commit="$(git commit-tree "$tree" ${parent:+-p "$parent"} \
+      -m "Save plan $(basename "$dir")" -m "Root: $root
+Dir: $rel")"
+    git update-ref "$ref" "$commit"
+    echo "Saved $rel to ${ref#refs/heads/}"
+    ;;
+  restore)
+    ref="plans/$2"
+    root="$(git rev-parse --show-toplevel)"
+    cd "$root"
+    body="$(git log -1 --format=%B "$ref" --)"
+    old="$(sed -n 's/^Root: //p' <<<"$body")"
+    rel="$(sed -n 's/^Dir: //p' <<<"$body")"
+    [ ! -e "$rel" ] || { echo "Error: $rel already exists; not overwriting" >&2; exit 1; }
+    git restore --source="$ref" --worktree -- "$rel"
+    if [ "$old" != "$root" ]; then
+      find "$rel" -type f -exec sed -i.bak "s|$old|$root|g" {} +
+      find "$rel" -type f -name '*.bak' -delete
+    fi
+    echo "Restored $root/$rel"
+    ;;
+  *) usage ;;
+esac

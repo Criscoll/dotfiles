@@ -47,6 +47,8 @@ If the whole task is small enough to be a single roadmap item, that's fine — w
 
 ## Step 0 — Locate the artifacts, then detect the phase
 
+**A saved plan may need restoring first.** Worktrees get deleted, so a finished plan can live on a `plans/<slug>` branch (`git branch --list 'plans/*'`). If the plan the user names isn't on disk but that branch exists, run `"$CLAUDE_SKILL_DIR/scripts/save-plan" restore <slug>` and carry on from the restored directory.
+
 **First, resolve the artifact directory** — where `ROADMAP.md`, `CONTRACTS.md`, and the `items/` directory live for this task. Phase detection depends on it, so settle it before anything else:
 
 - **Default: `.plans/<task-slug>/`** in the repo root. Derive the slug from the task description (lowercase, hyphen-separated, e.g. `add-progressive-disclosure`). `.plans/` is gitignored — artifacts are local working state, not committed source. Create the directory if it doesn't exist.
@@ -97,6 +99,13 @@ Every message that ends a phase, or stops to wait for the user, ends with the ex
 - Use the absolute path. If the next step runs on another machine, use the path relative to the repo root and say which machine and folder to start in.
 - Say whether to `/clear` first, outside the block. One command per block, so each can be pasted as is.
 - At a gate, give both the notes command and the approve-and-continue command.
+- **A plan saved to a branch (`Persist: branch` in EXECUTE.md) gets this pointer prompt instead**, everywhere the pointer prompt is called for, including later stages and after a re-plan. The reader may be in a different worktree, so it names the plan's branch and uses a repo-relative path. Fill in `<save-plan>` with the absolute path from `echo "$CLAUDE_SKILL_DIR/scripts/save-plan"`:
+
+  ```
+  The plan is saved on branch plans/<slug>. That branch only stores the plan: don't check it out. Do all the work in your current worktree, on its current branch. If .plans/<slug>/EXECUTE.md is missing, run `<save-plan> restore <slug>`. Then read .plans/<slug>/EXECUTE.md in full and follow its instructions exactly. Do not start until you've read the whole file.
+  ```
+
+  Outside the block, say which branch holds the plan.
 - If the plan runs in several stages or on several machines, each stage's stop gives the pointer prompt for the next stage with the stage named, plus any step the user must do first, such as a push or pull.
 
 ---
@@ -115,7 +124,7 @@ Read these using the Bash tool (`cat "$CLAUDE_SKILL_DIR/references/<file>"`). Do
 
 ## Rules
 
-- **Never implement during Roadmap, Refine, or Plan.** No production code, no commits. Short illustrative snippets to clarify a concept are fine; anything that would be committed is not.
+- **Never implement during Roadmap, Refine, or Plan.** No production code, no commits (the one exception is `scripts/save-plan`, which writes only the plan to its own branch, when the user chose it). Short illustrative snippets to clarify a concept are fine; anything that would be committed is not.
 - **One phase per invocation.** Detect the phase, run only it, stop at its gate. The fresh-session boundary between phases is the point — don't chain phases in a single session, even for a one-item roadmap, and don't offer to. Because the next phase starts cleared, each phase writes everything it learned that the code can't re-derive into its artifact before the gate (Roadmap: the "Context gathered" block).
 - **The planner reasons across the whole roadmap.** Refine and Plan each run once, with every item in view, precisely so cross-item dependencies get caught during planning rather than discovered mid-execution. Every dependency that crosses an item boundary goes through `CONTRACTS.md` — never left as an implicit assumption in one item's plan about another's output.
 - **Keep the roadmap terse and high-level.** Items are a title plus a line of intent. No technical design in ROADMAP.md — that's deferred to Refine/Plan.
