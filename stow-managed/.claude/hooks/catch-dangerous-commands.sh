@@ -74,7 +74,8 @@ dangerous_patterns=(
 ask() {
     hook_log_end "asked" "$1" 0
     if [ "$HARNESS" = "antigravity" ]; then
-        jq -n --arg reason "$1" '{"decision":"ask","reason":$reason}'
+        # agy ignores "ask" under toolPermission=always-proceed; force_ask always prompts.
+        jq -n --arg reason "$1" '{"decision":"force_ask","reason":$reason}'
     else
         jq -n --arg reason "$1" \
             '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":$reason}}'
