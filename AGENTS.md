@@ -61,7 +61,7 @@ Some directories need to hold a mix of **tracked files** (symlinked from this re
 
 Pre-create these on any new machine before running stow:
 ```bash
-mkdir -p ~/.claude/commands ~/.claude/agents ~/.claude/skills ~/.claude/hooks ~/.gemini/config ~/.pi/agent/extensions ~/.pi/agent/agents ~/.local/share/watchers
+mkdir -p ~/.claude/commands ~/.claude/agents ~/.claude/skills ~/.claude/hooks ~/.gemini/config ~/.gemini/antigravity-cli ~/.pi/agent/extensions ~/.pi/agent/agents ~/.local/share/watchers
 ```
 
 With a real directory in place, stow places individual file symlinks inside it. Local-only skills or agents sit alongside them as untracked regular files — the repo never sees them.
@@ -71,7 +71,8 @@ Current guard directories:
 - `~/.claude/agents/` — global agents (tracked in repo) + machine-specific agents (local only)
 - `~/.claude/commands/` — legacy; skills can be invoked exactly like commands, so prefer `skills/` for anything new
 - `~/.claude/hooks/` — PreToolUse/Notification hook scripts (tracked in repo); no local-only additions expected but must be a real dir so stow links individual files
-- `~/.gemini/config/` — Antigravity global config (`AGENTS.md`, `skills` symlink, `hooks.json` tracked in repo) + machine-local runtime files (`config.json`, `mcp_config.json`, `projects/`)
+- `~/.gemini/config/` — Antigravity global config (`AGENTS.md`, `skills` symlink, `hooks.json`, `config.json` tracked in repo) + machine-local runtime files (`mcp_config.json`, `plugins/`, `projects/`)
+- `~/.gemini/antigravity-cli/` — Antigravity CLI settings (`settings.json` tracked in repo) + machine-local runtime state (OAuth tokens, `brain/`, `conversations/`, `history.jsonl`, etc.)
 - `~/.pi/agent/extensions/` — global pi extensions (tracked in repo) + machine-specific extensions (local only)
 - `~/.pi/agent/agents/` — pi agent definitions (none tracked currently; the `scout` extension defines its profiles in code) + machine-specific agents (local only)
 - `~/.local/share/watchers/` — watch-alerts watcher code (`watcher.py` + public `config.json`, tracked); `config.local.json` (private values, deep-merged over `config.json`), `state.json` and `.lock` are local-only and gitignored. Each `<name>/` subdir should also pre-exist on a new machine (`mkdir -p`), or stow folds it into a symlink and runtime files land in the repo. The repo is public: never commit coordinates, addresses or other personal values — put them in `config.local.json`.
@@ -96,6 +97,8 @@ Some tools create plain files before stow runs. Stow cannot replace a regular fi
 ```bash
 mv ~/.claude/settings.json ~/.claude/settings.json.bak   # Claude Code default: {"theme":"dark"}
 mv ~/.pi/agent/settings.json ~/.pi/agent/settings.json.bak  # Pi default: {"lastChangelogVersion":"..."}
+mv ~/.gemini/config/config.json ~/.gemini/config/config.json.bak  # Antigravity global config
+mv ~/.gemini/antigravity-cli/settings.json ~/.gemini/antigravity-cli/settings.json.bak  # Antigravity CLI settings
 ```
 
 Then stow will create the symlinks pointing to the repo versions.

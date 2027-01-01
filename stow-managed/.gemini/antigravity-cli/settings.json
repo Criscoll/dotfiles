@@ -1,0 +1,20 @@
+{
+  "agentMode": "accept-edits",
+  "model": "Gemini Neon (Medium)",
+  "statusLine": {
+    "type": "",
+    "command": "",
+    "enabled": true
+  },
+  "toolPermission": "always-proceed",
+  "trustedWorkspaces": [
+    "/home/cristian",
+    "/home/cristian/Repos/dotfiles",
+    "/home/cristian/Repos/paseo"
+  ],
+  "usageIndicators": [
+    "context",
+    "quota",
+    "reset"
+  ]
+}

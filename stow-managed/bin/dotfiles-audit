@@ -199,6 +199,7 @@ for d in \
   ~/.claude/skills \
   ~/.claude/hooks \
   ~/.gemini/config \
+  ~/.gemini/antigravity-cli \
   ~/.pi/agent/extensions \
   ~/.pi/agent/agents \
   ~/.local/share/watchers
