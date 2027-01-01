@@ -32,43 +32,43 @@ hook_log_start "catch-dangerous-commands" "PreToolUse" "$HARNESS"
 [ -z "$command" ] && exit 0
 
 # Patterns that require explicit user confirmation before running.
-# Matched as extended regex against the full command string.
+# Label / extended-regex pairs, matched line by line against the command.
 dangerous_patterns=(
     # File deletion — rm as a command (standalone or after batch operators)
-    '(^|&&|\|\||;|\|)[[:space:]]*(sudo[[:space:]]+)?rm[[:space:]]'
+    'rm' '(^|&&|\|\||;|\|)[[:space:]]*(sudo[[:space:]]+)?rm[[:space:]]'
     # Git file removal
-    '(^|&&|\|\||;|\|)[[:space:]]*git[[:space:]]+rm[[:space:]]'
+    'git rm' '(^|&&|\|\||;|\|)[[:space:]]*git[[:space:]]+rm[[:space:]]'
     # Hard reset — discards all uncommitted changes
-    'git[[:space:]]+reset[[:space:]]+--hard'
+    'git reset --hard' 'git[[:space:]]+reset[[:space:]]+--hard'
     # Force push — can overwrite remote history
-    'git[[:space:]]+push[[:space:]].*(--force|-f)([[:space:]]|$)'
+    'git force push' 'git[[:space:]]+push[[:space:]].*(--force|-f)([[:space:]]|$)'
     # Git clean — permanently removes untracked files
-    'git[[:space:]]+clean[[:space:]]+-[a-zA-Z]*f'
+    'git clean -f' 'git[[:space:]]+clean[[:space:]]+-[a-zA-Z]*f'
     # Discard working tree changes
-    'git[[:space:]]+(checkout|restore)[[:space:]]+--[[:space:]]'
+    'git checkout/restore --' 'git[[:space:]]+(checkout|restore)[[:space:]]+--[[:space:]]'
     # find -delete / find -exec rm — mass file deletion that bypasses the rm pattern
-    'find[[:space:]].*-delete'
-    'find[[:space:]].*-exec[[:space:]]+(sudo[[:space:]]+)?rm'
+    'find -delete' 'find[[:space:]].*-delete'
+    'find -exec rm' 'find[[:space:]].*-exec[[:space:]]+(sudo[[:space:]]+)?rm'
     # Pipe to shell — executes arbitrary remote code
-    '(curl|wget)[[:space:]].*\|[[:space:]]*(sudo[[:space:]]+)?(bash|sh|zsh)([[:space:]]|$)'
+    'download piped to shell' '(curl|wget)[[:space:]].*\|[[:space:]]*(sudo[[:space:]]+)?(bash|sh|zsh)([[:space:]]|$)'
     # Downloading a binary/archive — fetching an installer or release archive
-    '(curl|wget)[[:space:]].*\.(tar\.gz|tgz|tar\.xz|tar\.bz2|tar\.zst|zip|[Aa]pp[Ii]mage|deb|rpm)([[:space:]"?/]|$)'
+    'archive/binary download' '(curl|wget)[[:space:]].*\.(tar\.gz|tgz|tar\.xz|tar\.bz2|tar\.zst|zip|[Aa]pp[Ii]mage|deb|rpm)([[:space:]"?/]|$)'
     # Pipe a download straight into tar — extract-on-fetch binary install
-    '(curl|wget)[[:space:]].*\|[[:space:]]*(sudo[[:space:]]+)?tar[[:space:]]'
+    'download piped to tar' '(curl|wget)[[:space:]].*\|[[:space:]]*(sudo[[:space:]]+)?tar[[:space:]]'
     # Force-delete git branch — no recovery without reflog
-    'git[[:space:]]+branch[[:space:]]+-D'
+    'git branch -D' 'git[[:space:]]+branch[[:space:]]+-D'
     # Git stash destruction — permanently loses stashed work
-    'git[[:space:]]+stash[[:space:]]+(drop|clear)'
+    'git stash drop/clear' 'git[[:space:]]+stash[[:space:]]+(drop|clear)'
     # History rewriting — destructive, often irreversible on remotes
-    'git[[:space:]]+(filter-branch|filter-repo)([[:space:]]|$)'
+    'git history rewrite' 'git[[:space:]]+(filter-branch|filter-repo)([[:space:]]|$)'
     # Truncate — zeros out file contents without removing the file
-    '(^|&&|\|\||;|\|)[[:space:]]*(sudo[[:space:]]+)?truncate[[:space:]]'
+    'truncate' '(^|&&|\|\||;|\|)[[:space:]]*(sudo[[:space:]]+)?truncate[[:space:]]'
     # Shred — secure overwrite/delete, harder to recover than rm
-    '(^|&&|\|\||;|\|)[[:space:]]*(sudo[[:space:]]+)?shred[[:space:]]'
+    'shred' '(^|&&|\|\||;|\|)[[:space:]]*(sudo[[:space:]]+)?shred[[:space:]]'
     # Sudo — any privileged command execution
-    '(^|&&|\|\||;|\|)[[:space:]]*sudo[[:space:]]'
+    'sudo' '(^|&&|\|\||;|\|)[[:space:]]*sudo[[:space:]]'
     # Kill — terminate processes
-    '(^|&&|\|\||;|\|)[[:space:]]*(sudo[[:space:]]+)?kill(all)?[[:space:]]'
+    'kill' '(^|&&|\|\||;|\|)[[:space:]]*(sudo[[:space:]]+)?kill(all)?[[:space:]]'
 )
 
 ask() {
@@ -122,11 +122,28 @@ strip_benign_rm() {
 checked="$command"
 case "$command" in *rm*/tmp/*) checked=$(strip_benign_rm "$command") ;; esac
 
-for pattern in "${dangerous_patterns[@]}"; do
-    if printf '%s' "$checked" | command grep -qE "$pattern"; then
-        ask "Dangerous command detected — explicit user approval required before running: $command"
-    fi
+# Blank out forms that change nothing, so the patterns don't flag them: kill -0
+# (is it alive?), kill -l/-L (list signals) and git clean dry runs. Only those
+# words are replaced; the rest of the command is still checked.
+checked=$(printf '%s' "$checked" | sed -E \
+    -e ':again' -e 's/(^|&&|\|\||;|\|)([[:space:]]*)kill(all)?[[:space:]]+-(0|l|L)([[:space:];|&]|$)/\1\2:\5/g' \
+    -e 't again' \
+    -e 's/git[[:space:]]+clean[[:space:]]+-[dfiqxX]*n[dfinqxX]*([[:space:];|&]|$)/:\1/g')
+
+# Name each rule that matched and the part of the command that tripped it. The
+# harness already shows the full command, so the reason doesn't repeat it.
+flagged=""
+for ((i = 0; i < ${#dangerous_patterns[@]}; i += 2)); do
+    label="${dangerous_patterns[i]}" pattern="${dangerous_patterns[i + 1]}"
+    hits=$(printf '%s' "$checked" | command grep -noE "($pattern)[^;|&]*" | head -n 3)
+    [ -z "$hits" ] && continue
+    while IFS=: read -r line_number snippet; do
+        snippet=$(printf '%s' "$snippet" | sed -E 's/^[;&|[:space:]]+//; s/([[:space:]]+[0-9]?>)?[[:space:]]*$//')
+        [ "${#snippet}" -gt 100 ] && snippet="${snippet:0:100}..."
+        flagged+=$'\n'"[$label] line $line_number: $snippet"
+    done <<< "$hits"
 done
+[ -n "$flagged" ] && ask "Dangerous command detected, approval required. Flagged:$flagged"
 
 hook_log_end "passed" "" 0
 [ "$HARNESS" = "antigravity" ] && printf '{"decision":"allow"}\n'

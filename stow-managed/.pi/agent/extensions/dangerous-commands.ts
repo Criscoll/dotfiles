@@ -17,43 +17,43 @@ import { realpathSync } from "node:fs";
 import { withHookLogging } from "./lib/hook-logger";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
-const dangerousPatterns: RegExp[] = [
+const dangerousPatterns: [label: string, pattern: RegExp][] = [
   // rm as a command (after pipe/batch operators or standalone)
-  /(?:^|&&|\|\||;|\|)\s*(?:sudo\s+)?rm\s/m,
+  ["rm", /(?:^|&&|\|\||;|\|)\s*(?:sudo\s+)?rm\s/m],
   // git rm
-  /(?:^|&&|\|\||;|\|)\s*git\s+rm\s/m,
+  ["git rm", /(?:^|&&|\|\||;|\|)\s*git\s+rm\s/m],
   // git reset --hard
-  /git\s+reset\s+--hard/,
+  ["git reset --hard", /git\s+reset\s+--hard/],
   // git force push
-  /git\s+push\s+.*(?:--force|-f)(?:\s|$)/,
+  ["git force push", /git\s+push\s+.*(?:--force|-f)(?:\s|$)/],
   // git clean -f / -fd
-  /git\s+clean\s+-[a-zA-Z]*f/,
+  ["git clean -f", /git\s+clean\s+-[a-zA-Z]*f/],
   // git checkout -- / git restore --
-  /git\s+(?:checkout|restore)\s+--\s/,
+  ["git checkout/restore --", /git\s+(?:checkout|restore)\s+--\s/],
   // find -delete
-  /find\s+.*-delete/,
+  ["find -delete", /find\s+.*-delete/],
   // find -exec rm
-  /find\s+.*-exec\s+(?:sudo\s+)?rm/,
+  ["find -exec rm", /find\s+.*-exec\s+(?:sudo\s+)?rm/],
   // pipe curl/wget to shell
-  /(?:curl|wget)\s+.*\|\s*(?:sudo\s+)?(?:bash|sh|zsh)(?:\s|$)/,
+  ["download piped to shell", /(?:curl|wget)\s+.*\|\s*(?:sudo\s+)?(?:bash|sh|zsh)(?:\s|$)/],
   // downloading a binary/archive — fetching an installer or release archive
-  /(?:curl|wget)\s+.*\.(?:tar\.gz|tgz|tar\.xz|tar\.bz2|tar\.zst|zip|[Aa]pp[Ii]mage|deb|rpm)(?:[\s"?/]|$)/,
+  ["archive/binary download", /(?:curl|wget)\s+.*\.(?:tar\.gz|tgz|tar\.xz|tar\.bz2|tar\.zst|zip|[Aa]pp[Ii]mage|deb|rpm)(?:[\s"?/]|$)/],
   // pipe a download straight into tar — extract-on-fetch binary install
-  /(?:curl|wget)\s+.*\|\s*(?:sudo\s+)?tar\s/,
+  ["download piped to tar", /(?:curl|wget)\s+.*\|\s*(?:sudo\s+)?tar\s/],
   // git branch -D
-  /git\s+branch\s+-D/,
+  ["git branch -D", /git\s+branch\s+-D/],
   // git stash drop / clear
-  /git\s+stash\s+(?:drop|clear)/,
+  ["git stash drop/clear", /git\s+stash\s+(?:drop|clear)/],
   // git filter-branch / filter-repo
-  /git\s+(?:filter-branch|filter-repo)(?:\s|$)/,
+  ["git history rewrite", /git\s+(?:filter-branch|filter-repo)(?:\s|$)/],
   // truncate — zeros out file contents
-  /(?:^|&&|\|\||;|\|)\s*(?:sudo\s+)?truncate\s/m,
+  ["truncate", /(?:^|&&|\|\||;|\|)\s*(?:sudo\s+)?truncate\s/m],
   // shred — secure overwrite/delete
-  /(?:^|&&|\|\||;|\|)\s*(?:sudo\s+)?shred\s/m,
+  ["shred", /(?:^|&&|\|\||;|\|)\s*(?:sudo\s+)?shred\s/m],
   // sudo — any privileged command execution
-  /(?:^|&&|\|\||;|\|)\s*sudo\s/m,
+  ["sudo", /(?:^|&&|\|\||;|\|)\s*sudo\s/m],
   // kill / killall
-  /(?:^|&&|\|\||;|\|)\s*(?:sudo\s+)?kill(?:all)?\s/m,
+  ["kill", /(?:^|&&|\|\||;|\|)\s*(?:sudo\s+)?kill(?:all)?\s/m],
 ];
 
 const BENIGN_RM =
@@ -93,14 +93,36 @@ function stripBenignRm(command: string): string {
     .join("\n");
 }
 
+// Blank out forms that change nothing, so the patterns don't flag them: kill -0
+// (is it alive?), kill -l/-L (list signals) and git clean dry runs. Only those
+// words are replaced; the rest of the command is still checked.
+function stripNoOps(command: string): string {
+  return command
+    .replace(/(^|&&|\|\||;|\|)([^\S\n]*)kill(?:all)?[^\S\n]+-[0lL](?=[\s;|&]|$)/gm, "$1$2:")
+    .replace(/git[^\S\n]+clean[^\S\n]+-[dfiqxX]*n[dfinqxX]*(?=[\s;|&]|$)/gm, ":");
+}
+
+// Name each rule that matched and the part of the command that tripped it.
+function flaggedParts(checked: string): string[] {
+  return checked.split("\n").flatMap((line, i) =>
+    dangerousPatterns.flatMap(([label, pattern]) => {
+      const matches = line.matchAll(new RegExp(`(?:${pattern.source})[^;|&]*`, "g"));
+      return [...matches].slice(0, 3).map((match) => {
+        const snippet = match[0].replace(/^[;&|\s]+/, "").replace(/(\s+\d?>)?\s*$/, "");
+        const short = snippet.length > 100 ? `${snippet.slice(0, 100)}...` : snippet;
+        return `[${label}] line ${i + 1}: ${short}`;
+      });
+    }),
+  );
+}
+
 export default function (pi: ExtensionAPI) {
   pi.on("tool_call", withHookLogging("dangerous-commands", "tool_call", async (event, ctx) => {
     if (event.toolName !== "bash") return;
 
     const command = event.input.command as string;
-    const checked = stripBenignRm(command);
-    const isDangerous = dangerousPatterns.some((p) => p.test(checked));
-    if (!isDangerous) return;
+    const flagged = flaggedParts(stripNoOps(stripBenignRm(command)));
+    if (flagged.length === 0) return;
 
     if (!ctx.hasUI) {
       return { block: true, reason: `Dangerous command blocked (no UI for confirmation): ${command}` };
@@ -108,7 +130,7 @@ export default function (pi: ExtensionAPI) {
 
     const ok = await ctx.ui.confirm(
       "Dangerous command",
-      `Allow this command?\n\n  ${command}`,
+      `Flagged:\n${flagged.join("\n")}\n\nAllow this command?\n\n  ${command}`,
     );
 
     if (!ok) {
